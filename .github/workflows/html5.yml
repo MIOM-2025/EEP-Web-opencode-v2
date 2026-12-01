@@ -42,13 +42,13 @@ jobs:
 
       - name: Setup Lime (non-interactive)
         run: |
-          echo "y" | lime setup
+          echo "y" | haxelib run lime setup
           haxelib run lime config ANDROID_SDK ""
           haxelib run lime config ANDROID_NDK_ROOT ""
           haxelib run lime config JAVA_HOME ""
 
       - name: Build HTML5
-        run: lime build project.xml html5 -release -final
+        run: haxelib run lime build project.xml html5 -release -final
 
       - name: Prepare Pages artifact (copy to docs/)
         run: |
