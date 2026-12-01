@@ -46,17 +46,16 @@ jobs:
       - name: Build HTML5
         run: lime build project.xml html5 -release -final
 
-      - name: Prepare Pages artifact
+      - name: Prepare Pages artifact (copy to docs/)
         run: |
-          mkdir -p _site
-          cp -r export/html5/* _site/
-          # 确保 index.html 在根目录
-          ls -la _site/
+          mkdir -p docs
+          cp -r export/html5/* docs/
+          ls -la docs/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: docs
 
   deploy:
     needs: build
