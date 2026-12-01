@@ -1,0 +1,14 @@
+# 大文件排除，后续用 Git LFS 处理
+art/flashFiles/*.fla
+mods/Elmore_Ending_Pain/videos/*.mp4
+*.pack
+
+# 构建产物
+export/
+*.log
+*.tmp
+
+# IDE
+.vscode/
+.idea/
+*.swp

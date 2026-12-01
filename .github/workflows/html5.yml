@@ -1,0 +1,70 @@
+name: Build HTML5 & Deploy to Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          submodules: recursive
+
+      - name: Setup Haxe
+        uses: krdlab/setup-haxe@v1
+        with:
+          haxe-version: "4.3.6"
+
+      - name: Install Haxelibs
+        run: |
+          haxelib install hxcpp
+          haxelib install lime
+          haxelib install flixel
+          haxelib install flixel-addons
+          haxelib install hscript-improved
+          haxelib install format
+          haxelib install markdown
+          haxelib install funkin-modchart
+
+      - name: Setup Lime
+        run: lime setup
+
+      - name: Build HTML5
+        run: lime build project.xml html5 -release -final
+
+      - name: Prepare Pages artifact
+        run: |
+          mkdir -p _site
+          cp -r export/html5/* _site/
+          # 确保 index.html 在根目录
+          ls -la _site/
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
