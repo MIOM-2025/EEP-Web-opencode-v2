@@ -31,15 +31,15 @@ class ModsFolder {
 	/**
 	 * Path to the `assets` folder.
 	 */
-	public static var assetsPath:String = #if (mobile && !html5) StorageUtil.getStorageDirectory(true) + #else "" #end "assets/";
+	public static var assetsPath:String = #if (mobile && !html5) StorageUtil.getStorageDirectory(true) + "assets/" #else "assets/" #end;
 	/**
 	 * Path to the `mods` folder.
 	 */
-	public static var modsPath:String = #if (mobile && !html5) StorageUtil.getStorageDirectory(true) + #else "" #end "mods/";
+	public static var modsPath:String = #if (mobile && !html5) StorageUtil.getStorageDirectory(true) + "mods/" #else "mods/" #end;
 	/**
 	 * Path to the `addons` folder.
 	 */
-	public static var addonsPath:String = #if (mobile && !html5) StorageUtil.getStorageDirectory(true) + #else "" #end "addons/";
+	public static var addonsPath:String = #if (mobile && !html5) StorageUtil.getStorageDirectory(true) + "addons/" #else "addons/" #end;
 
 	/**
 	 * If accessing a file as assets/data/global/LIB_mymod.hx should redirect to mymod:assets/data/global.hx
@@ -49,168 +49,133 @@ class ModsFolder {
 	/**
 	 * Whenever its the first time mods has been reloaded.
 	 */
-	private static var __firstTime:Bool = true;
+	public static var firstTime:Bool = true;
 
 	/**
-	 * Initializes `mods` folder.
+	 * Array of all mod folder names found.
 	 */
-	public static function init() {
-		#if (MOD_SUPPORT && !html5)
-		if (!FileSystem.exists(assetsPath)) FileSystem.createDirectory(assetsPath);
-		if (!FileSystem.exists(modsPath)) FileSystem.createDirectory(modsPath);
-		if (!FileSystem.exists(addonsPath)) FileSystem.createDirectory(addonsPath);
-		
-		if(!getModsList().contains(Options.lastLoadedMod)) {
-			if(Options.lastLoadedMod != null)
-				Logs.warn("Mod \"" + Options.lastLoadedMod + "\" not found in mods list, switching to base game!");
-			Options.lastLoadedMod = null;
-		}
-		#end
-		
-		#if html5
-		// Web: mods are bundled in assets/mods, no filesystem access needed
-		trace("Web mode: Mods loaded from bundled assets");
-		#end
-	}
+	public static var availableMods:Array<String> = [];
 
 	/**
-	 * Switches mod - unloads all the other mods, then load this one.
-	 * @param libName
+	 * Array of all mod folder names found that are from steam workshop.
 	 */
-	public static function switchMod(mod:String) {
-		Options.lastLoadedMod = currentModFolder = mod;
-		reloadMods();
-		if(mod == null) {
-			mod = "(default)";
-		}
-		Logs.traceColored([
-			Logs.logText('Switched to mod: '),
-			Logs.logText(mod, GREEN)
-		], VERBOSE);
+	public static var steamMods:Array<String> = [];
+
+	public static function getAssetPath(path:String):String
+	{
+		var fullPath = assetsPath + path;
+		#if (mobile && !html5)
+		if (!FileSystem.exists(fullPath))
+			return Path.join([sys.FileSystem.fullPath(assetsPath), path]);
+		#end
+		return fullPath;
 	}
 
-	public static function reloadMods() {
-		if (!__firstTime)
-			FlxG.switchState(new MainState());
-		__firstTime = false;
+	public static function getModPath(path:String):String
+	{
+		var fullPath = modsPath + path;
+		#if (mobile && !html5)
+		if (!FileSystem.exists(fullPath))
+			return Path.join([sys.FileSystem.fullPath(modsPath), path]);
+		#end
+		return fullPath;
+	}
+
+	public static function getAddonsPath(path:String):String
+	{
+		var fullPath = addonsPath + path;
+		#if (mobile && !html5)
+		if (!FileSystem.exists(fullPath))
+			return Path.join([sys.FileSystem.fullPath(addonsPath), path]);
+		#end
+		return fullPath;
 	}
 
 	/**
-	 * Loads a mod library from the specified path. Supports folders and zips.
-	 * @param modName Name of the mod
-	 * @param force Whenever the mod should be reloaded if it has already been loaded
+	 * Initializes the mod folder.
 	 */
-	public static function loadModLib(path:String, force:Bool = false, ?modName:String) {
-		#if (MOD_SUPPORT && !html5)
-		if (FileSystem.exists('$path.zip'))
-			return loadLibraryFromZip('$path'.toLowerCase(), '$path.zip', force, modName);
-		else
-			return loadLibraryFromFolder('$path'.toLowerCase(), '$path', force, modName);
-
-		#else
-		return null;
+	public static function init()
+	{
+		#if (mobile && !html5)
+		StorageUtil.requestPermissions();
+		Sys.setCwd(StorageUtil.getStorageDirectory());
 		#end
-	}
 
-	public static function getModsList():Array<String> {
-		var mods:Array<String> = [];
+		availableMods = [];
+		steamMods = [];
+
 		#if (MOD_SUPPORT && !html5)
-		if (!FileSystem.exists(modsPath)) {
-			// Mods directory does not exist yet, create it
+		if (!FileSystem.exists(modsPath))
 			FileSystem.createDirectory(modsPath);
-		}
-		
-		final modsList:Array<String> = FileSystem.readDirectory(modsPath);
+		if (!FileSystem.exists(addonsPath))
+			FileSystem.createDirectory(addonsPath);
+		#end
 
-		if (modsList == null || modsList.length <= 0)
-			return mods;
+		loadMods();
+	}
 
-		for (modFolder in modsList) {
-			if (FileSystem.isDirectory(modsPath + modFolder)) {
-				mods.push(modFolder);
-			} else {
-				var ext = Path.extension(modFolder).toLowerCase();
-				switch(ext) {
-					case 'zip':
-						// is a zip mod!!
-						mods.push(Path.withoutExtension(modFolder));
+	/**
+	 * Loads all available mods from the mods folder.
+	 */
+	public static function loadMods()
+	{
+		availableMods = [];
+		steamMods = [];
+
+		#if (MOD_SUPPORT && !html5)
+		if (FileSystem.exists(modsPath))
+		{
+			for (mod in FileSystem.readDirectory(modsPath))
+			{
+				if (FileSystem.isDirectory(Path.join([modsPath, mod])))
+				{
+					availableMods.push(mod);
 				}
 			}
 		}
 		#end
-		
-		#if html5
-		// Web: return bundled mods list
-		mods.push("Elmore_Ending_Pain");
+	}
+
+	/**
+	 * Switches the current mod folder.
+	 */
+	public static function switchMod(modName:String)
+	{
+		if (modName == null || modName == "")
+		{
+			currentModFolder = null;
+			onModSwitch.dispatch(null);
+			return;
+		}
+
+		var fullPath = Path.join([modsPath, modName]);
+		#if (MOD_SUPPORT && !html5)
+		if (!FileSystem.exists(fullPath))
+		{
+			trace("Mod folder does not exist: " + fullPath);
+			return;
+		}
 		#end
-		
-		return mods;
-	}
-	
-	public static function getLoadedModsLibs(skipTranslated:Bool = false):Array<IModsAssetLibrary> {
-		var libs = [];
-		for (i in Paths.assetsTree.libraries) {
-			var l = AssetsLibraryList.getCleanLibrary(i);
-			#if TRANSLATIONS_SUPPORT
-			if(skipTranslated && (l is TranslatedAssetLibrary)) continue;
-			#end
-			if (l is ScriptedAssetLibrary || l is IModsAssetLibrary) libs.push(cast(l, IModsAssetLibrary));
-		}
-		return libs;
-	}
-	
-	public static function getLoadedMods(skipTranslated:Bool = false):Array<String>
-		return [for (modLib in getLoadedModsLibs(skipTranslated)) modLib.modName];
 
-	public static function prepareLibrary(libName:String, force:Bool = false) {
-		var assets:AssetManifest = new AssetManifest();
-		assets.name = libName;
-		assets.version = 2;
-		assets.libraryArgs = [];
-		assets.assets = [];
-
-		return AssetLibrary.fromManifest(assets);
+		currentModFolder = modName;
+		onModSwitch.dispatch(modName);
 	}
 
-	public static function registerFont(font:Font) {
-		var openflFont = new OpenFLFont();
-		@:privateAccess
-		openflFont.__fromLimeFont(font);
-		OpenFLFont.registerFont(openflFont);
-		return font;
+	/**
+	 * Gets the current mod folder path.
+	 */
+	public static function getCurrentModPath():String
+	{
+		if (currentModFolder == null)
+			return null;
+		return Path.join([modsPath, currentModFolder]);
 	}
 
-	public static function prepareModLibrary(libName:String, lib:IModsAssetLibrary, force:Bool = false, ?tag:AssetSource) {
-		var openLib = prepareLibrary(libName, force);
-		lib.prefix = 'assets/';
-		@:privateAccess
-		openLib.__proxy = cast(lib, lime.utils.AssetLibrary);
-		if (tag != null) {
-			openLib.tag = tag;
-			cast(lib, lime.utils.AssetLibrary).tag = tag;
-		}
-		return openLib;
+	/**
+	 * Gets the mod folder path for a specific mod.
+	 */
+	public static function getModFolderPath(modName:String):String
+	{
+		return Path.join([modsPath, modName]);
 	}
-
-	#if (MOD_SUPPORT && !html5)
-	public static function loadLibraryFromFolder(libName:String, folder:String, force:Bool = false, ?modName:String, ?tag:AssetSource = MODS) {
-		return prepareModLibrary(libName, new ModsFolderLibrary(folder, libName, modName), force, tag);
-	}
-
-	public static function loadLibraryFromZip(libName:String, zipPath:String, force:Bool = false, ?modName:String, ?tag:AssetSource = MODS) {
-		return prepareModLibrary(libName, new ZipFolderLibrary(zipPath, libName, modName), force, tag);
-	}
-	#end
-	
-	#if html5
-	public static function loadLibraryFromFolder(libName:String, folder:String, force:Bool = false, ?modName:String, ?tag:AssetSource = MODS) {
-		// Web: load from bundled assets
-		return prepareModLibrary(libName, new ModsFolderLibrary("assets/mods/" + folder, libName, modName), force, tag);
-	}
-	
-	public static function loadLibraryFromZip(libName:String, zipPath:String, force:Bool = false, ?modName:String, ?tag:AssetSource = MODS) {
-		// Web: zip not supported, try folder
-		return loadLibraryFromFolder(libName, libName, force, modName, tag);
-	}
-	#end
 }
