@@ -3,7 +3,9 @@ package funkin.editors.ui;
 import flixel.util.typeLimit.OneOfTwo;
 import flixel.text.FlxText.FlxTextFormat;
 import flixel.text.FlxText.FlxTextFormatMarkerPair;
+#if !web
 import flxanimate.data.SpriteMapData.AnimateAtlas;
+#end
 import flixel.graphics.frames.FlxFramesCollection;
 import haxe.Json;
 import haxe.io.Bytes;
@@ -119,6 +121,7 @@ class UIImageExplorer extends UIFileExplorer {
 			files = FileSystem.readDirectory(directoryPath);
 			var hasAnimationJson:Bool = false;
 			var foundSpritemapJson:Bool = false;
+#if !web
 			for(file in files) {
 				if(SPRITEMAP_JSON_REGEX.match(file)) {
 					var content:String = CoolUtil.removeBOM(File.getContent(Path.join([directoryPath, file])));
@@ -128,6 +131,7 @@ class UIImageExplorer extends UIFileExplorer {
 				} else if(file == "Animation.json")
 					hasAnimationJson = true;
 
+#end
 				if(hasAnimationJson && foundSpritemapJson) {
 					isAtlas = true;
 					break;
@@ -142,6 +146,7 @@ class UIImageExplorer extends UIFileExplorer {
 			// this doesn't check for gaps in the numbering
 			for(file in files)
 				if(SPRITEMAP_JSON_REGEX.match(file))
+#if !web
 					spritemaps.push(file);
 
 			spritemaps.sort(Reflect.compare);
@@ -157,6 +162,7 @@ class UIImageExplorer extends UIFileExplorer {
 						break;
 					}
 				}
+#end
 			}
 
 			if(spritemapImages.length == 0)

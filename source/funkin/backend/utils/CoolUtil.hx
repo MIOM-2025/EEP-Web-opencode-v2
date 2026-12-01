@@ -3,7 +3,9 @@ package funkin.backend.utils;
 #if cpp
 import cpp.Float64;
 #end
+#if !web
 import flxanimate.data.AnimationData.AnimAtlas;
+#end
 import flixel.graphics.FlxGraphic;
 import openfl.display.BitmapData;
 import flixel.graphics.frames.FlxAtlasFrames;
@@ -1277,6 +1279,7 @@ final class CoolUtil
 
 		return animsList;
 	}
+#if !web
 
 	public static function getAnimsListFromAtlas(atlas:AnimAtlas):Array<String> {
 		if (atlas == null) return [];
@@ -1290,6 +1293,7 @@ final class CoolUtil
 		return animsList;
 	}
 
+#end
 	public static function getAnimsListFromSprite(spr:FunkinSprite):Array<String> {
 		if (spr.animateAtlas != null) {
 			return [for (symbol => timeline in spr.animateAtlas.anim.symbolDictionary) symbol];

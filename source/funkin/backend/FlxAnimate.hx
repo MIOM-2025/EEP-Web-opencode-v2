@@ -1,3 +1,4 @@
+#if !web
 package funkin.backend;
 
 import flixel.graphics.frames.FlxFrame;
@@ -90,3 +91,4 @@ class FlxAnimate extends flxanimate.FlxAnimate {
 		return true;
 	}
 }
+#end
