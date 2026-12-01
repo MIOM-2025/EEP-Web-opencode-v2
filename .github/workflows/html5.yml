@@ -35,6 +35,7 @@ jobs:
           haxelib install lime
           haxelib install flixel
           haxelib install flixel-addons
+          haxelib install flxanimate
           haxelib install hscript
           haxelib install format
           haxelib install markdown
