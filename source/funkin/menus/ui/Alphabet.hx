@@ -11,6 +11,21 @@ import flixel.math.FlxAngle;
 
 import haxe.xml.Access;
 
+// Local type definitions for web build (from flixel.FlxTypes)
+@:forward abstract ByteUInt(Int) from Int to Int {
+	public inline function new(v:Int) this = v;
+}
+@:forward abstract UIntUInt(Int) from Int to Int {
+	public inline function new(v:Int) this = v;
+}
+@:forward abstract ShortUInt(Int) from Int to Int {
+	public inline function new(v:Int) this = v;
+}
+@:forward abstract UShortUInt(Int) from Int to Int {
+	public inline function new(v:Int) this = v;
+}
+
+
 using StringTools;
 using flixel.util.FlxColorTransformUtil;
 
