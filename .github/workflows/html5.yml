@@ -40,8 +40,12 @@ jobs:
           haxelib install markdown
           haxelib install funkin-modchart
 
-      - name: Setup Lime
-        run: lime setup
+      - name: Setup Lime (non-interactive)
+        run: |
+          echo "y" | lime setup
+          haxelib run lime config ANDROID_SDK ""
+          haxelib run lime config ANDROID_NDK_ROOT ""
+          haxelib run lime config JAVA_HOME ""
 
       - name: Build HTML5
         run: lime build project.xml html5 -release -final
