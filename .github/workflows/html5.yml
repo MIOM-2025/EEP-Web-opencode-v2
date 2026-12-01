@@ -36,7 +36,7 @@ jobs:
           haxelib install flixel
           haxelib install flixel-addons
           haxelib install flxanimate
-          haxelib install hscript
+          haxelib git hscript-improved https://github.com/CodenameCrew/hscript-improved f9b5ce71b4b1976e824b44a946cb300041839d36
           haxelib install format
           haxelib install markdown
           haxelib install funkin-modchart
