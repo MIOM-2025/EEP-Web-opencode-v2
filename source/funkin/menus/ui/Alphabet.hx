@@ -8,7 +8,6 @@ import flixel.animation.FlxAnimation;
 import flixel.util.FlxDirectionFlags;
 import flixel.math.FlxPoint;
 import flixel.math.FlxAngle;
-import flixel.FlxTypes;
 
 import haxe.xml.Access;
 
