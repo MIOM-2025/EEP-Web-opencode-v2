@@ -10,6 +10,9 @@ import flixel.math.FlxPoint;
 import flixel.math.FlxAngle;
 
 import haxe.xml.Access;
+using StringTools;
+using flixel.util.FlxColorTransformUtil;
+
 
 // Local type definitions for web build (from flixel.FlxTypes)
 @:forward abstract ByteUInt(Int) from Int to Int {
@@ -26,8 +29,6 @@ import haxe.xml.Access;
 }
 
 
-using StringTools;
-using flixel.util.FlxColorTransformUtil;
 
 @:structInit
 final class AlphabetOutline {
