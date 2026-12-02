@@ -120,10 +120,6 @@
 	<!-- Disable a optimization, to allow reflection to use more functions -->
 	<haxedef name="FLX_NO_GENERIC" />
 	
-	<!-- Disable git SHA for all builds (uses sys.io.Process) - needed for web -->
-	<define name="FLX_NO_GIT_SHA" />
-	<haxedef name="FLX_NO_GIT_SHA" />
-	
 	<define name="TOUCH_CONTROLS" if="mobile || web" />
 
 	<!-- _______________________________ Libraries ______________________________ -->
@@ -135,17 +131,18 @@
 	<haxedef name="no-deprecation-warnings"/>
 	<haxedef name="DISCORD_DISABLE_IO_THREAD" if="DISCORD_RPC"/>
 
-	<haxelib name="flixel" />
-	<haxelib name="flixel-addons" />
+	<!-- Libraries installed via workflow with specific commits from libs.xml -->
+	<!-- <haxelib name="flixel" /> -->
+	<!-- <haxelib name="flixel-addons" /> -->
 
 	<!-- hxvlc 不支持 HTML5，Web 使用自定义视频实现 -->
 	<!-- <haxelib name="hxvlc" if="VIDEO_CUTSCENES" /> -->
 	<haxelib name="away3d" if="THREE_D_SUPPORT" />
 	<haxelib name="format" />
-	<haxelib name="flxanimate" unless="web" />
+	<!-- <haxelib name="flxanimate" unless="web" /> installed via workflow from cne-flxanimate fork -->
 	<haxelib name="nape-haxe4" if="NAPE_ENABLED"/>
 
-	<haxelib name="hscript-improved" />
+	<!-- <haxelib name="hscript-improved" /> installed via workflow from CodenameCrew fork -->
 	<haxelib name="hxdiscord_rpc" if="DISCORD_RPC"/>
 	<haxelib name="markdown" />
 	<haxelib name="hxcpp-debug-server" if="TEST_BUILD debug" />
