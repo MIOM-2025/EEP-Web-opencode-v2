@@ -8,19 +8,19 @@ import openfl.display.BitmapData;
 import openfl.utils.AssetLibrary;
 import openfl.utils.AssetManifest;
 
+#if (MOD_SUPPORT && !html5)
+import sys.FileSystem;
+#end
+
+#if html5
+import funkin.backend.utils.StorageUtil;
+#end
+
 using StringTools;
 using funkin.backend.utils.BitmapUtil;
 using flixel.util.FlxSpriteUtil;
 
 class AssetsLibraryList extends AssetLibrary {
-	
-	#if (MOD_SUPPORT && !html5)
-	import sys.FileSystem;
-	#end
-
-	#if html5
-	import funkin.backend.utils.StorageUtil;
-	#end
 	
 	var _onChange:FlxTypedSignal<String->Void> = new FlxTypedSignal<String->Void>();
 
