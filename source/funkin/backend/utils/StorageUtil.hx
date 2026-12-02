@@ -1,7 +1,6 @@
 package funkin.backend.utils;
 
 #if html5
-import js.html.window;
 import js.Browser;
 #end
 
@@ -24,7 +23,7 @@ class StorageUtil
 		if (_dbReady) return;
 		
 		_initPromise = new js.html.Promise(function(resolve, reject) {
-			var request = window.indexedDB.open("EEP_Storage", 1);
+			var request = Browser.window.indexedDB.open("EEP_Storage", 1);
 			
 			request.onupgradeneeded = function(event) {
 				var db = request.result;
