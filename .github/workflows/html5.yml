@@ -33,8 +33,8 @@ jobs:
         run: |
           haxelib install hxcpp
           
-          # Use lime fork from libs.xml (QQQEB159/lime-8.1.2)
-          haxelib git lime https://github.com/QQQEB159/lime-8.1.2
+          # Use CodenameCrew lime fork (as per libs.xml comment)
+          haxelib git lime https://github.com/CodenameCrew/cne-lime
           
           # Use CodenameCrew forks as specified in libs.xml
           haxelib git flixel https://github.com/CodenameCrew/cne-flixel 38c0f548e678714b2885f710c2b4454fa2ce7058
