@@ -41,7 +41,8 @@ class AssetsLibraryList extends AssetLibrary {
 		return getCleanLibrary;
 	}
 
-	public function get onChange():FlxTypedSignal<String->Void> {
+	public var onChange(get, never):FlxTypedSignal<String->Void>;
+	public function get_onChange():FlxTypedSignal<String->Void> {
 		return _onChange;
 	}
 
