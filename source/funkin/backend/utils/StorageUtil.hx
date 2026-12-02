@@ -1,12 +1,6 @@
 package funkin.backend.utils;
 
 #if html5
-import js.html.IDBDatabase;
-import js.html.IDBObjectStore;
-import js.html.IDBTransaction;
-import js.html.IDBRequest;
-import js.html.IDBOpenDBRequest;
-import js.html.IDBFactory;
 import js.html.window;
 import js.Browser;
 #end
@@ -18,7 +12,7 @@ import js.Browser;
 class StorageUtil
 {
 	#if html5
-	private static var _db:IDBDatabase = null;
+	private static var _db:Dynamic = null;
 	private static var _dbReady:Bool = false;
 	private static var _initPromise:Dynamic = null;
 	
