@@ -31,8 +31,8 @@ jobs:
 
       - name: Install Haxelibs
         run: |
-          haxelib install hxcpp
-          haxelib install cpp
+          # Use CodenameCrew hxcpp fork (as per libs.xml)
+          haxelib git hxcpp https://github.com/CodenameCrew/cne-hxcpp old
           
           # Use CodenameCrew lime fork (as per libs.xml comment)
           haxelib git lime https://github.com/CodenameCrew/cne-lime
