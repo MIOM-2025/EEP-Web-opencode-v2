@@ -40,7 +40,7 @@ class AssetsLibraryList extends AssetLibrary {
 	public static inline function getCleanLibraryFunc():AssetLibrary->AssetLibrary
 		return getCleanLibrary;
 
-	@:dox(hide) public function get onChange():FlxTypedSignal<String->Void>
+	public function get onChange():FlxTypedSignal<String->Void>
 		return _onChange;
 
 	/**
