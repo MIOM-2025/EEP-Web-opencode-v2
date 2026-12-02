@@ -1,12 +1,12 @@
 package funkin.backend.utils;
 
 #if html5
-import js.html.IndexedDB;
 import js.html.IDBDatabase;
 import js.html.IDBObjectStore;
 import js.html.IDBTransaction;
 import js.html.IDBRequest;
 import js.html.IDBOpenDBRequest;
+import js.html.IDBFactory;
 import js.html.window;
 import js.Browser;
 #end
