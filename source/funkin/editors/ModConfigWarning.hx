@@ -1,5 +1,6 @@
 package funkin.editors;
 
+#if MOD_SUPPORT
 import funkin.backend.assets.ModsFolderLibrary;
 import flixel.FlxState;
 
@@ -10,11 +11,11 @@ class ModConfigWarning extends UIState {
 	var goToState:Class<FlxState>;
 
 	public static inline var defaultModConfigText = 
-'[Common] # This section applies the \'MOD_\' prefix to the flags so you don\'t have to.
+'[Common] # This section applies the 'MOD_' prefix to the flags so you don't have to.
 NAME="YOUR MOD NAME HERE"
 DESCRIPTION="YOUR MOD DESCRIPTION HERE"
 AUTHOR="YOU/YOUR TEAM HERE"
-VERSION="YOUR MOD\'S VERSION HERE"
+VERSION="YOUR MOD'S VERSION HERE"
 
 # DO NOT EDIT!! this is used to check for version compatibility!
 API_VERSION=1
@@ -27,14 +28,14 @@ DOWNLOAD_LINK="YOUR MOD PAGE LINK HERE"
 ;MOD_ICON16="path/to/icon16.png"
 ICON="path/to/icon.png"
 
-[Flags] # This section doesn\'t apply any prefix.
+[Flags] # This section doesn't apply any prefix.
 DISABLE_WARNING_SCREEN=true
 # Set this to false if you want to bring back the warning state (prior to 1.0.0)
 # NOTE: Beta warning state has been renamed from BetaWarningState.hx to WarningState.hx
 DISABLE_LANGUAGES=true
 # Some people might not translate their mods, but if you do then you may set this to false
 
-[Discord] # This section applies the \'MOD_DISCORD_\' prefix to the flags so you don\'t have to.
+[Discord] # This section applies the 'MOD_DISCORD_' prefix to the flags so you don't have to.
 CLIENT_ID=""
 LOGO_KEY=""
 LOGO_TEXT=""
@@ -85,3 +86,4 @@ LOGO_TEXT=""
 		openSubState(substate);
 	}
 }
+#end

@@ -14,7 +14,9 @@ import funkin.backend.assets.ModsFolderLibrary;
 #end
 import funkin.backend.chart.EventsData;
 import funkin.backend.system.framerate.Framerate;
+#if MOD_SUPPORT
 import funkin.editors.ModConfigWarning;
+#end
 import funkin.menus.TitleState;
 import funkin.backend.scripting.ModState;
 import haxe.io.Path;
