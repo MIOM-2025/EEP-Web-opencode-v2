@@ -143,18 +143,3 @@ class AssetsLibraryList extends AssetLibrary {
 	public function getLibraries():Array<AssetLibrary>
 		return libraries;
 }
-
-class ModsFolderLibrary extends AssetsLibraryList {
-	
-	public var modName:String;
-	
-	public function new(modName:String) {
-		super();
-		this.modName = modName;
-	}
-	
-	@:keep public function loadModLibrary(library:AssetLibrary) {
-		if (library.name == null) library.name = modName + ":" + library.name;
-		super.loadModLibrary(library);
-	}
-}

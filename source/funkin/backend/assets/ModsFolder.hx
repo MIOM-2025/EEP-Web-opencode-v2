@@ -13,7 +13,7 @@ using StringTools;
 import sys.FileSystem;
 #end
 
-#if html5
+#if (mobile || html5)
 import funkin.backend.utils.StorageUtil;
 #end
 
