@@ -96,7 +96,7 @@ class StorageUtil
 				request.onerror = function(event) {
 					reject(request.error);
 				};
-			}).catch(reject);
+			}, reject);
 		});
 	}
 	
@@ -121,7 +121,7 @@ class StorageUtil
 				request.onerror = function(event) {
 					reject(request.error);
 				};
-			}).catch(reject);
+			}, reject);
 		});
 	}
 	
@@ -146,7 +146,7 @@ class StorageUtil
 				request.onerror = function(event) {
 					reject(request.error);
 				};
-			}).catch(reject);
+			}, reject);
 		});
 	}
 	
@@ -179,7 +179,7 @@ class StorageUtil
 				request.onerror = function(event) {
 					reject(request.error);
 				};
-			}).catch(reject);
+			}, reject);
 		});
 	}
 	
