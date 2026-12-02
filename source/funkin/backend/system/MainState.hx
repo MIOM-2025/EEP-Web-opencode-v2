@@ -9,7 +9,9 @@ import mobile.funkin.backend.system.CopyState;
 #end
 import funkin.backend.assets.AssetsLibraryList;
 import funkin.backend.assets.ModsFolder;
+#if MOD_SUPPORT
 import funkin.backend.assets.ModsFolderLibrary;
+#end
 import funkin.backend.chart.EventsData;
 import funkin.backend.system.framerate.Framerate;
 import funkin.editors.ModConfigWarning;
@@ -165,6 +167,7 @@ class MainState extends FlxState {
 		}
 		var startState:Class<FlxState> = funkin.menus.WarningState;
 
+		#if MOD_SUPPORT
 		if (Options.devMode && Options.allowConfigWarning) {
 			var lib:ModsFolderLibrary;
 			for (e in Paths.assetsTree.libraries) if ((lib = cast AssetsLibraryList.getCleanLibrary(e)) is ModsFolderLibrary
@@ -176,6 +179,7 @@ class MainState extends FlxState {
 				return;
 			}
 		}
+		#end
 
 		FlxG.switchState(cast Type.createInstance(startState, []));
 	}
