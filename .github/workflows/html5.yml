@@ -45,11 +45,13 @@ jobs:
           haxelib install markdown
           haxelib git funkin-modchart https://github.com/TheoDevelops/FunkinModchart f30676579d8de7ccac7d12e13b664e8b2c42c6bf
 
+      - name: Rebuild Lime (compile ndll from source)
+        run: |
+          haxelib run lime rebuild cpp linux -release
+
       - name: Setup Lime (non-interactive)
         run: |
           echo "y" | haxelib run lime setup
-          # Rebuild lime from source since git install doesn't include ndll binaries
-          haxelib run lime rebuild cpp linux -release
           haxelib run lime config ANDROID_SDK ""
           haxelib run lime config ANDROID_NDK_ROOT ""
           haxelib run lime config JAVA_HOME ""
