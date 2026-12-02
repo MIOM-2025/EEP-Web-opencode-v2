@@ -37,11 +37,13 @@ class AssetsLibraryList extends AssetLibrary {
 		super();
 	}
 
-	public static inline function getCleanLibraryFunc():AssetLibrary->AssetLibrary
+	public static inline function getCleanLibraryFunc():AssetLibrary->AssetLibrary {
 		return getCleanLibrary;
+	}
 
-	public function get onChange():FlxTypedSignal<String->Void>
+	public function get onChange():FlxTypedSignal<String->Void> {
 		return _onChange;
+	}
 
 	/**
 	 * List of libraries loaded by default (assets, data, etc.).
