@@ -31,9 +31,9 @@ jobs:
 
       - name: Install Haxelibs
         run: |
-          # Install standard libraries (latest versions)
+          # Use specific versions known to work with HTML5 templates
           haxelib install hxcpp
-          haxelib install lime 7.9.0
+          haxelib install lime 8.0.0
           haxelib install openfl 9.3.0
           
           # Use CodenameCrew forks for flixel ecosystem (as per libs.xml)
