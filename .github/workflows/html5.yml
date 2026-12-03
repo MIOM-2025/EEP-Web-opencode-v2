@@ -65,8 +65,8 @@ jobs:
           haxelib run lime config ANDROID_NDK_ROOT ""
           haxelib run lime config JAVA_HOME ""
 
-      - name: Build HTML5 (标准库带模板)
-        run: haxelib run lime build project.xml html5 -release -final
+      - name: Build HTML5 (标准库带模板，匹配 Kade Engine 做法)
+        run: haxelib run lime build html5 -release -final
 
       - name: Prepare Pages artifact (copy to docs/)
         run: |
