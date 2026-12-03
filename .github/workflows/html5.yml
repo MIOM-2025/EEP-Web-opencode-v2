@@ -31,7 +31,7 @@ jobs:
 
       - name: Install Haxelibs
         run: |
-          # Install standard libraries first (provide ndlls, cpp target)
+          # Install standard libraries first
           haxelib install hxcpp
           haxelib install openfl
           
