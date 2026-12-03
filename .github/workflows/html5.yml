@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -17,33 +17,99 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           lfs: true
           submodules: recursive
+          fetch-depth: 0
+
+      - name: Init submodules
+        run: git submodule update --init --recursive
 
       - name: Setup Haxe
-        uses: krdlab/setup-haxe@v1
+        uses: krdlab/setup-haxe@v2
         with:
-          haxe-version: "4.3.6"
+          haxe-version: "4.3.7"
 
-      - name: Install Haxelibs
+      - name: Install system deps for lime
         run: |
-          # Use exact git forks from libs.xml (provide HTML5 templates, ndlls, cpp target)
-          haxelib git hxcpp https://github.com/CodenameCrew/cne-hxcpp old
-          haxelib git lime https://github.com/QQQEB159/lime-8.1.2
-          haxelib git openfl https://github.com/CodenameCrew/cne-openfl 0eaf6da141f7311c227e692bab11d674f03bc388
-          
-          # Use CodenameCrew forks for flixel ecosystem ONLY
-          haxelib git flixel https://github.com/CodenameCrew/cne-flixel 38c0f548e678714b2885f710c2b4454fa2ce7058
-          haxelib git flixel-addons https://github.com/CodenameCrew/cne-flixel-addons f540d575bd78438996d18168290d981538fea510
-          haxelib git flxanimate https://github.com/CodenameCrew/cne-flxanimate 83663e8a2520cc1505ae4c2de7c5d330c8ae628a
-          haxelib git hscript-improved https://github.com/CodenameCrew/hscript-improved f9b5ce71b4b1976e824b44a946cb300041839d36
-          haxelib install format
-          haxelib install markdown
-          haxelib git funkin-modchart https://github.com/TheoDevelops/FunkinModchart f30676579d8de7ccac7d12e13b664e8b2c42c6bf
+          sudo apt-get update -qq
+          sudo apt-get install -qq python3-fonttools \
+            libsdl2-2.0-0 libopenal1 libvorbis0a libvorbisfile3 \
+            libgl1 libegl1 libx11-6 libxext6 libxrandr2 libxi6 libxcursor1 \
+            libxinerama1 libxxf86vm1
+
+      - name: Install libraries
+        run: haxe -cp commandline -D analyzer-optimize --run Main setup -s
+
+      - name: Patch flixel null render context
+        continue-on-error: true
+        run: |
+          python3 - <<'PYEOF'
+          import glob
+          paths = glob.glob('.haxelib/flixel/git/flixel/FlxG.hx')
+          assert paths, 'FlxG.hx not found'
+          p = paths[0]
+          s = open(p, encoding='utf-8').read()
+          old = "		renderMethod = switch (stage.window.context.type)
+		{
+			case OPENGL, OPENGLES, WEBGL: DRAW_TILES;
+			default: BLITTING;
+		}"
+          new = "		var __ctx = stage.window.context;
+		if (__ctx != null)
+		{
+			renderMethod = switch (__ctx.type)
+			{
+				case OPENGL, OPENGLES, WEBGL: DRAW_TILES;
+				default: BLITTING;
+			}
+		}"
+          assert old in s, 'pattern not found'
+          open(p, 'w', encoding='utf-8').write(s.replace(old, new, 1))
+          print('FLXG_PATCHED')
+          PYEOF
+
+      - name: Patch lime web context creation
+        continue-on-error: true
+        run: |
+          F=.haxelib/lime/git/src/lime/_internal/backend/html5/HTML5Window.hx
+          python3 - <<'PYEOF'
+          p = '.haxelib/lime/git/src/lime/_internal/backend/html5/HTML5Window.hx'
+          s = open(p, encoding='utf-8').read()
+          old = "webgl = cast canvas.getContext(name, options);"
+          new = ("webgl = cast canvas.getContext(name, options);
+"
+                 "				if (webgl == null) webgl = cast canvas.getContext(name);
+"
+                 "				if (webgl == null) webgl = cast canvas.getContext(name, { alpha: true, depth: false, stencil: true, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false });")
+          if old in s:
+              s = s.replace(old, new, 1)
+              open(p, 'w', encoding='utf-8').write(s)
+              print('WINDOW_PATCHED')
+          else:
+              print('NO_MATCH')
+          PYEOF
+
+      - name: Patch flixel null frame in draw
+        continue-on-error: true
+        run: |
+          python3 - <<'PYEOF'
+          import glob
+          paths = glob.glob('.haxelib/flixel/git/flixel/FlxSprite.hx')
+          assert paths, 'FlxSprite.hx not found'
+          p = paths[0]
+          s = open(p, encoding='utf-8').read()
+          n = s.count("if (isFrameNull)")
+          s = s.replace("if (isFrameNull)", "if (isFrameNull || _frame == null)")
+          s = s.replace("if (alpha == 0 || _frame.type == FlxFrameType.EMPTY)",
+                        "if (alpha == 0 || _frame == null || _frame.type == FlxFrameType.EMPTY)")
+          open(p, 'w', encoding='utf-8').write(s)
+          print('FLXSPRITE_PATCHED ' + str(n))
+          PYEOF
 
       - name: Setup Lime (non-interactive)
         run: |
