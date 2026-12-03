@@ -33,7 +33,7 @@ jobs:
         run: |
           # Install standard libraries with specific versions known to work
           haxelib install hxcpp
-          haxelib install lime 7.9.0
+          haxelib install lime 8.0.0
           haxelib install openfl 9.3.0
           
           # Use CodenameCrew forks for flixel ecosystem ONLY
