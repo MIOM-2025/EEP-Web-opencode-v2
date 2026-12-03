@@ -42,12 +42,12 @@ jobs:
             libgl1 libegl1 libx11-6 libxext6 libxrandr2 libxi6 libxcursor1 \
             libxinerama1 libxxf86vm1
 
-      - name: Install libraries
+      - name: Install libraries (match successful CodenameEngine-v1.0.1-Web)
         run: |
-          # 标准库（提供 HTML5 模板、ndll、cpp target）
+          # 标准库（不指定版本，让 haxelib 获取稳定版，成功仓库用的就是这个方式）
           haxelib install hxcpp
-          haxelib install lime 7.9.0
-          haxelib install openfl 9.3.0
+          haxelib install lime
+          haxelib install openfl
           
           # 仅 flixel 生态用 CNE forks
           haxelib git flixel https://github.com/CodenameCrew/cne-flixel 38c0f548e678714b2885f710c2b4454fa2ce7058
@@ -65,7 +65,7 @@ jobs:
           haxelib run lime config ANDROID_NDK_ROOT ""
           haxelib run lime config JAVA_HOME ""
 
-      - name: Build HTML5 (像成功仓库一样直接 build html5)
+      - name: Build HTML5 (完全对齐成功仓库：直接 build html5)
         run: haxelib run lime build html5 -release -final
 
       - name: Prepare Pages artifact (copy to docs/)
