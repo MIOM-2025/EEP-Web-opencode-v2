@@ -31,13 +31,12 @@ jobs:
 
       - name: Install Haxelibs
         run: |
-          # Install standard hxcpp first (provides cpp target)
+          # Install standard libraries that provide ndlls and cpp target
           haxelib install hxcpp
+          haxelib install lime
+          haxelib install openfl
           
-          # Use CodenameCrew lime fork (as per libs.xml comment)
-          haxelib git lime https://github.com/CodenameCrew/cne-lime
-          
-          # Use CodenameCrew forks as specified in libs.xml
+          # Use CodenameCrew forks for flixel ecosystem (as per libs.xml)
           haxelib git flixel https://github.com/CodenameCrew/cne-flixel 38c0f548e678714b2885f710c2b4454fa2ce7058
           haxelib git flixel-addons https://github.com/CodenameCrew/cne-flixel-addons f540d575bd78438996d18168290d981538fea510
           haxelib git flxanimate https://github.com/CodenameCrew/cne-flxanimate 83663e8a2520cc1505ae4c2de7c5d330c8ae628a
@@ -45,10 +44,6 @@ jobs:
           haxelib install format
           haxelib install markdown
           haxelib git funkin-modchart https://github.com/TheoDevelops/FunkinModchart f30676579d8de7ccac7d12e13b664e8b2c42c6bf
-
-      - name: Rebuild Lime (compile ndll from source)
-        run: |
-          haxelib run lime rebuild cpp linux -release
 
       - name: Setup Lime (non-interactive)
         run: |
