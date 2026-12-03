@@ -31,8 +31,8 @@ jobs:
 
       - name: Install Haxelibs
         run: |
-          # Install standard libraries with specific versions known to work
-          haxelib install hxcpp 4.2.10
+          # Install standard libraries (hxcpp latest, lime 7.9.0, openfl 9.3.0)
+          haxelib install hxcpp
           haxelib install lime 7.9.0
           haxelib install openfl 9.3.0
           
