@@ -42,9 +42,9 @@ jobs:
             libgl1 libegl1 libx11-6 libxext6 libxrandr2 libxi6 libxcursor1 \
             libxinerama1 libxxf86vm1
 
-      - name: Install libraries (完全对齐成功仓库：不指定版本，让 haxelib 自动获取稳定版)
+      - name: Install libraries (完全对齐成功仓库和 libs.xml)
         run: |
-          # 标准库（不指定版本，让 haxelib 自动获取稳定版，成功仓库用的就是这个方式）
+          # 使用标准库（不指定版本，让 haxelib 自动获取稳定版）
           haxelib install hxcpp
           haxelib install lime
           haxelib install openfl
