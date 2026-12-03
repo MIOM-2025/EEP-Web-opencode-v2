@@ -31,10 +31,10 @@ jobs:
 
       - name: Install Haxelibs
         run: |
-          # Install standard libraries (hxcpp latest, lime 7.9.0, openfl 9.3.0)
-          haxelib install hxcpp
-          haxelib install lime 7.9.0
-          haxelib install openfl 9.3.0
+          # Use git forks as specified in libs.xml (provide HTML5 templates, ndlls, cpp target)
+          haxelib git hxcpp https://github.com/CodenameCrew/cne-hxcpp old
+          haxelib git lime https://github.com/QQQEB159/lime-8.1.2
+          haxelib git openfl https://github.com/CodenameCrew/cne-openfl 0eaf6da141f7311c227e692bab11d674f03bc388
           
           # Use CodenameCrew forks for flixel ecosystem ONLY
           haxelib git flixel https://github.com/CodenameCrew/cne-flixel 38c0f548e678714b2885f710c2b4454fa2ce7058
