@@ -1,5 +1,8 @@
 package funkin.editors.stage;
 
+// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
+#if !web
+
 typedef StageCreationData = {
 	var name:String;
 	var path:String;
@@ -63,3 +66,4 @@ class StageCreationScreen extends UISubstateWindow {
 	}
 
 }
+#end

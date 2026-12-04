@@ -1,12 +1,14 @@
 package funkin.editors.character;
 
+// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
+#if !web
+
 import haxe.xml.Printer;
 import funkin.game.Character;
 import funkin.editors.ui.UIImageExplorer.ImageSaveData;
 import funkin.editors.EditorTreeMenu;
 import funkin.options.type.IconOption;
 import funkin.options.type.NewOption;
-import funkin.options.type.FolderOption;
 import funkin.options.type.TextOption;
 import funkin.options.type.OptionType;
 
@@ -41,10 +43,10 @@ class CharacterSelectionScreen extends EditorTreeMenuScreen {
 				if (char.endsWith("/")) {
 					var folderName = CoolUtil.getFilename(char.substr(0, char.length-1));
 
-					list.push(new FolderOption(folderName + ' >', getID('acceptFolder'), () -> {
+					list.push(new TextOption(folderName, getID('acceptFolder'), ' >', () -> {
 						var newModsList = Character.getList(isMods, true, char);
 						var newList:Array<FlxSprite> = generateList(newModsList, isMods, folderPath + folderName + "/");
-						parent.addMenu(new EditorTreeMenuScreen(folderName, translate('desc-folder', [folderPath + folderName + "/"]), newList));
+						parent.addMenu(new EditorTreeMenuScreen(folderPath + folderName, translate('desc-folder', [folderPath + folderName + "/"]), newList));
 					}));
 				}
 				else {
@@ -60,7 +62,7 @@ class CharacterSelectionScreen extends EditorTreeMenuScreen {
 		for (o in generateList(modsList, isMods)) add(o);
 	}
 
-	public function createCharacter(name:String, imageSaveDatas:Array<ImageSaveData>, xml:Xml) {
+	public function createCharacter(name:String, imageSaveData:ImageSaveData, xml:Xml) {
 		var characterAlreadyExists:Bool = modsList.contains(name);
 		if (characterAlreadyExists) {
 			parent.openSubState(new UIWarningSubstate(TU.translate('characterCreationScreen.warning.char-exists-title'), TU.translate('characterCreationScreen.warning.char-exists-body'), [
@@ -74,8 +76,7 @@ class CharacterSelectionScreen extends EditorTreeMenuScreen {
 		CoolUtil.safeSaveFile(characterPath, "<!DOCTYPE codename-engine-character>\n" + Printer.print(xml, true));
 
 		// Save Image files 
-		for(data in imageSaveDatas)
-			UIImageExplorer.saveFilesGlobal(data, '${Paths.getAssetsRoot()}/images/characters');
+		UIImageExplorer.saveFilesGlobal(imageSaveData, '${Paths.getAssetsRoot()}/images/characters');
 
 		// Add to Menu >:D
 		var option:IconOption = new IconOption(name, getID('acceptCharacter'), Character.getIconFromCharName(name), () -> {
@@ -85,3 +86,4 @@ class CharacterSelectionScreen extends EditorTreeMenuScreen {
 		insert(1, option);
 	}
 }
+#end

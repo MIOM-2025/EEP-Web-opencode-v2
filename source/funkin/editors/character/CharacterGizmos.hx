@@ -1,5 +1,8 @@
 package funkin.editors.character;
 
+// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
+#if !web
+
 import funkin.editors.stage.StageEditor;
 import flixel.math.FlxRect;
 import funkin.game.Character;
@@ -47,12 +50,7 @@ class CharacterGizmos extends FlxSprite {
 			if (DrawUtil.line == null) DrawUtil.createDrawers();
 			DrawUtil.line.camera = camera; DrawUtil.line.alpha = 0.85;
 
-			var _color = switch (Options.characterDragging) {
-				case NONE: 0xFFCCCCCC;
-				case POSITION: 0xFFDF7A40;
-				default: 0xFF007B8F;
-			};
-			DrawUtil.drawRect(character._rect, 1, _color);
+			DrawUtil.drawRect(character._rect, 1, 0xFF007B8F);
 		}
 	}
 
@@ -64,24 +62,19 @@ class CharacterGizmos extends FlxSprite {
 			if (DrawUtil.line == null) DrawUtil.createDrawers();
 			DrawUtil.line.camera = camera; DrawUtil.line.alpha = 1;
 
-			var _color = switch (Options.characterDragging) {
-				case NONE: 0xFFFFFFFF;
-				case POSITION: 0xFFFA9357;
-				default: 0xFF00A0B9;
-			};
-
 			DrawUtil.drawLine(
 				CoolUtil.pointToScreenPosition(FlxPoint.weak(camPos.x - 8, camPos.y), FlxG.camera, FlxPoint.weak()),
 				CoolUtil.pointToScreenPosition(FlxPoint.weak(camPos.x + 8, camPos.y), FlxG.camera, FlxPoint.weak()),
-			1, _color);
+			1, 0xFF00A0B9);
 
 			DrawUtil.drawLine(
 				CoolUtil.pointToScreenPosition(FlxPoint.weak(camPos.x, camPos.y - 8), FlxG.camera, FlxPoint.weak()),
 				CoolUtil.pointToScreenPosition(FlxPoint.weak(camPos.x, camPos.y + 8), FlxG.camera, FlxPoint.weak()),
-			1, _color);
+			1, 0xFF00A0B9);
 
 			camPos.put();
 
 		}
 	}
 }
+#end

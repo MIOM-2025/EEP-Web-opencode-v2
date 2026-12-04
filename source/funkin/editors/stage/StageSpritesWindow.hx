@@ -1,5 +1,8 @@
 package funkin.editors.stage;
 
+// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
+#if !web
+
 import funkin.editors.stage.elements.StageElementButton;
 import funkin.editors.stage.elements.*;
 
@@ -34,7 +37,10 @@ class StageSpritesWindow extends UIButtonList<StageElementButton> {
 				},
 				{
 					label: translate("box"),
-					onSelect: StageEditor.instance._solid_new,
+					onSelect: function(_) {
+						UIState.state.displayNotification(new UIBaseNotification(translate("warnings.not-implemented"), 2, BOTTOM_LEFT));
+						CoolUtil.playMenuSFX(WARNING, 0.45);
+					},
 					color: 0xFF00FF00,
 					icon: 2
 				},
@@ -49,3 +55,4 @@ class StageSpritesWindow extends UIButtonList<StageElementButton> {
 		}
 	}
 }
+#end
