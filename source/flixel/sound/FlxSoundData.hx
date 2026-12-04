@@ -5,7 +5,10 @@ import haxe.Int64;
 
 import lime.media.AudioBuffer;
 import lime.media.AudioContextType;
+#if native
+// AudioDecoder 只有原生平台有；下面的使用处本来就包在 #if native 里。
 import lime.media.AudioDecoder;
+#end
 import lime.media.AudioManager;
 
 import openfl.media.Sound;
