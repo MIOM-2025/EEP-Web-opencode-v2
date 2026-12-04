@@ -1,15 +1,18 @@
 package funkin.backend.utils;
 
+// import 必须排在所有声明之前：下面 #else 分支的 typedef 在非 threaded 目标
+// （例如 html5）下会生效，若把 import 放在它后面就会报
+// "import and using may not appear after a declaration"。
+#if !macro
+import funkin.backend.system.Logs;
+#end
+
 #if (target.threaded)
 import sys.thread.Deque;
 import sys.thread.Thread;
 import sys.thread.Mutex;
 #else
 private typedef Thread = Dynamic;
-#end
-
-#if !macro
-import funkin.backend.system.Logs;
 #end
 
 final class ThreadUtil {
