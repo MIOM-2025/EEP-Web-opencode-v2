@@ -42,14 +42,14 @@ jobs:
             libgl1 libegl1 libx11-6 libxext6 libxrandr2 libxi6 libxcursor1 \
             libxinerama1 libxxf86vm1
 
-      - name: Install libraries (对齐成功仓库和 libs.xml：使用 lime 8.1.2 git fork)
+      - name: Install libraries (匹配成功仓库：haxelib install lime 8.1.2)
         run: |
           # 标准库
           haxelib install hxcpp
           haxelib install openfl
           
-          # lime 8.1.2 git fork (per libs.xml，成功仓库也是用这个)
-          haxelib git lime https://github.com/QQQEB159/lime-8.1.2
+          # lime 8.1.2 直接从 haxelib 安装 (成功仓库用的方式，有预构建模板)
+          haxelib install lime 8.1.2
           
           # 仅 flixel 生态用 CNE forks
           haxelib git flixel https://github.com/CodenameCrew/cne-flixel 38c0f548e678714b2885f710c2b4454fa2ce7058
