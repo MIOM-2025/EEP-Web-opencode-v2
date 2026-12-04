@@ -47,6 +47,7 @@ jobs:
         id: build
         continue-on-error: true
         run: |
+          set -o pipefail
           haxelib run lime build html5 2>&1 | tee build.log
 
       - name: Show output
