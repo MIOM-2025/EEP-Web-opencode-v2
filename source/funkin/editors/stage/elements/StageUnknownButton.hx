@@ -1,5 +1,8 @@
 package funkin.editors.stage.elements;
 
+// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
+#if !web
+
 import funkin.game.Character;
 import funkin.game.Stage.StageCharPos;
 import haxe.xml.Access;
@@ -109,3 +112,4 @@ class StageUnknownEditScreen extends UISoftcodedWindow {
 		button.updateInfo();
 	}
 }
+#end

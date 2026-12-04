@@ -1,5 +1,8 @@
 package funkin.editors.character;
 
+// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
+#if !web
+
 import funkin.editors.stage.StageEditor;
 import flixel.math.FlxRect;
 import funkin.game.Character;
@@ -74,3 +77,4 @@ class CharacterGizmos extends FlxSprite {
 		}
 	}
 }
+#end

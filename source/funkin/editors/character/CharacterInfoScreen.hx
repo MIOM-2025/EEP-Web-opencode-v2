@@ -1,5 +1,8 @@
 package funkin.editors.character;
 
+// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
+#if !web
+
 import flixel.util.FlxColor;
 import funkin.editors.stage.StageEditor;
 import funkin.editors.extra.PropertyButton;
@@ -118,3 +121,4 @@ class CharacterInfoScreen extends UISubstateWindow {
 		});
 	}
 }
+#end
