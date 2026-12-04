@@ -20,22 +20,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          lfs: true
-          submodules: recursive
-          fetch-depth: 0
+        with: { lfs: true, submodules: recursive, fetch-depth: 0 }
 
       - name: Setup Haxe
         uses: krdlab/setup-haxe@v2
-        with:
-          haxe-version: "4.3.7"
+        with: { haxe-version: "4.3.7" }
 
       - name: Install libraries from libs.xml
-        id: install
         continue-on-error: true
-        run: |
-          set -o pipefail
-          haxe -cp commandline -D analyzer-optimize --run Main setup -s 2>&1 | tee install.log
+        run: haxe -cp commandline -D analyzer-optimize --run Main setup -s 2>&1 | tee install.log
 
       - name: Setup Lime (non-interactive)
         if: always()
@@ -46,42 +39,45 @@ jobs:
           haxelib run lime config ANDROID_NDK_ROOT ""
           haxelib run lime config JAVA_HOME ""
 
-      # cne-openfl 的 assets/templates/html5/ 缺了整个 hxml/ 目录，
-      # 导致 lime 拷不到 release.hxml，构建最后一步必死。这里把它补齐。
-      - name: Patch missing openfl HTML5 hxml templates
-        if: always()
-        run: |
-          set -x
-          FOUND=0
-          while IFS= read -r T; do
-            mkdir -p "$T/html5/hxml"
-            cp -v .github/web-templates/html5/hxml/*.hxml "$T/html5/hxml/"
-            FOUND=1
-          done < <(find .haxelib/openfl -type d -path '*assets/templates' 2>/dev/null)
-          if [ "$FOUND" = "0" ]; then
-            echo "!! 没找到 openfl 的 assets/templates，下面是 openfl 目录结构："
-            find .haxelib/openfl -maxdepth 5 -type d 2>/dev/null | head -40
-          fi
-          echo "--- 补齐后 ---"
-          find .haxelib/openfl -path '*templates/html5*' 2>/dev/null | head -20
-
-      - name: Build HTML5
+      - name: Diagnose + patch + build (verbose)
         id: build
         if: always()
         continue-on-error: true
         run: |
-          set -o pipefail
-          haxelib run lime build html5 2>&1 | tee build.log
+          exec > >(tee build.log) 2>&1
+          set -x
+          echo "===== A. haxelib path lime ====="
+          haxelib path lime
+          echo "===== B. 全盘所有 release.hxml 副本 ====="
+          find / -name "release.hxml" -not -path "*/proc/*" 2>/dev/null | head -30
+          echo "===== C. 全盘所有 html5/hxml 目录 ====="
+          find / -type d -path "*html5/hxml*" -not -path "*/proc/*" 2>/dev/null | head -30
+          echo "===== D. 全盘 templates 目录（含 html5） ====="
+          find / -type d -name templates -not -path "*/proc/*" 2>/dev/null | head -30
+          echo "===== E. openfl 安装位置 ====="
+          find .haxelib/openfl -maxdepth 4 -type d 2>/dev/null | head -20
+          echo "===== F. 把模板塞进所有 openfl assets/templates ====="
+          while IFS= read -r T; do
+            mkdir -p "$T/html5/hxml"
+            cp -v .github/web-templates/html5/hxml/*.hxml "$T/html5/hxml/"
+          done < <(find .haxelib -type d -path "*assets/templates" 2>/dev/null)
+          while IFS= read -r T; do
+            mkdir -p "$T/html5/hxml"
+            cp -v .github/web-templates/html5/hxml/*.hxml "$T/html5/hxml/"
+          done < <(find .haxelib -type d -path "*/lime/git/templates" 2>/dev/null)
+          echo "===== G. 补完后确认 ====="
+          find .haxelib -path "*html5/hxml*" 2>/dev/null | head -20
+          echo "===== H. 构建（verbose） ====="
+          haxelib run lime build html5 -verbose
+          echo "===== BUILD_EXIT=$? ====="
 
       - name: Show output tree
         if: always()
         run: |
           find export -maxdepth 4 -type d 2>/dev/null | head -40
-          echo "--- bin 里的文件 ---"
           ls -la export/release/html5/bin/ 2>/dev/null | head -30
-          du -sh export/release/html5/bin 2>/dev/null || true
 
-      - name: Publish CI logs to ci-logs branch
+      - name: Publish CI logs
         if: always()
         run: |
           mkdir -p /tmp/ci-logs
