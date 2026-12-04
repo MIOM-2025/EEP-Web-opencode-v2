@@ -4,6 +4,12 @@ package funkin.backend.utils;
 import js.Browser;
 #end
 
+#if sys
+// 原来这两行 import 写在类体内部的 #else 分支里，Haxe 解析到那里会报 Expected }。
+import sys.io.File;
+import sys.FileSystem;
+#end
+
 using StringTools;
 
 /**
@@ -205,11 +211,7 @@ class StorageUtil
 	
 	#else
 	
-	#if sys
-	import sys.io.File;
-	import sys.FileSystem;
-	#end
-	
+
 	/**
 	 * 获取存储目录
 	 */

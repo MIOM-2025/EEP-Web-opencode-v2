@@ -4,6 +4,12 @@ package funkin.backend.utils;
 import js.lib.Promise;
 #end
 
+#if sys
+// 放在模块顶层：写在类体内部的 #else 分支里 Haxe 会报 Expected }。
+import sys.FileSystem;
+import sys.io.File;
+#end
+
 /**
  * 虚拟文件系统抽象层
  * - HTML5: 使用 IndexedDB（异步）
@@ -161,10 +167,6 @@ class VirtualFileSystem
 		return listDirectory(path).then(function(files) return files.length > 0);
 	}
 #else
-	#if sys
-	import sys.FileSystem;
-	import sys.io.File;
-	#end
 
 	/** 非 Web 平台无需初始化。返回 Dynamic 以避免在非 js 目标上引用 Promise。 */
 	public static function init():Dynamic
