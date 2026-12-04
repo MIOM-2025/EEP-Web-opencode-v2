@@ -1,182 +1,281 @@
 package funkin.backend.shaders;
 
-import haxe.io.Path;
+import flixel.graphics.FlxGraphic;
+import flixel.system.FlxAssets.FlxShader;
+import flixel.util.FlxSignal.FlxTypedSignal;
 import haxe.Exception;
-
 import hscript.IHScriptCustomBehaviour;
-
+import lime.utils.Float32Array;
 import openfl.display.BitmapData;
-import openfl.display.Shader;
+import openfl.display.ShaderInput;
 import openfl.display.ShaderParameter;
 import openfl.display.ShaderParameterType;
-import openfl.display.ShaderPrecision;
-import openfl.display.ShaderInput;
 import openfl.display3D._internal.GLProgram;
 import openfl.display3D._internal.GLShader;
-import openfl.display3D.Program3D;
 import openfl.utils._internal.Log;
-import openfl.utils.GLSLSourceAssembler;
 
-import flixel.addons.display.FlxRuntimeShader;
-import flixel.graphics.tile.FlxGraphicsShader;
-import flixel.graphics.FlxGraphic;
-import flixel.util.FlxSignal.FlxTypedSignal;
-import flixel.util.FlxStringUtil;
-
-import funkin.backend.assets.AssetsLibraryList;
-import funkin.backend.assets.ModsFolderLibrary;
-
+using StringTools;
 @:access(openfl.display3D.Context3D)
 @:access(openfl.display3D.Program3D)
 @:access(openfl.display.ShaderInput)
 @:access(openfl.display.ShaderParameter)
-class FunkinShader extends FlxRuntimeShader implements IHScriptCustomBehaviour {
+class FunkinShader extends FlxShader implements IHScriptCustomBehaviour {
+	private static var __instanceFields = Type.getInstanceFields(FunkinShader);
+	private static var FRAGMENT_SHADER = 0;
+	private static var VERTEX_SHADER = 1;
+
 	public var onGLUpdate:FlxTypedSignal<Void->Void> = new FlxTypedSignal<Void->Void>();
+	public var onProcessGLData:FlxTypedSignal<(String, String)->Void> = new FlxTypedSignal<(String, String)->Void>();
 
-	public function new(?fragmentSource:String, ?vertexSource:String, ?version:String) {
-		super(fragmentSource, vertexSource, version ?? (fragmentSource != null || vertexSource != null ? Flags.DEFAULT_GLSL_VERSION : null));
+	public var glslVer:String = Flags.DEFAULT_GLSL_VERSION;
+	public var fileName:String = "FunkinShader";
+	public var fragFileName:String = "FunkinShader";
+	public var vertFileName:String = "FunkinShader";
+
+	public var shaderPrefix:String = "";
+	public var fragmentPrefix:String = "";
+	public var vertexPrefix:String = "";
+
+	/**
+	 * Creates a new shader from the specified fragment and vertex source.
+	 * Accepts `#pragma header`.
+	 * @param frag Fragment source (pass `null` to use default)
+	 * @param vert Vertex source (pass `null` to use default)
+	 * @param glslVer Version of GLSL to use (defaults to 120)
+	 */
+	public override function new(frag:String, vert:String, glslVer:String = null) {
+		if (glslVer == null) glslVer = Flags.DEFAULT_GLSL_VERSION;
+		if (frag == null) frag = ShaderTemplates.defaultFragmentSource;
+		if (vert == null) vert = ShaderTemplates.defaultVertexSource;
+		this.glFragmentSource = frag;
+		this.glVertexSource = vert;
+
+		this.glslVer = glslVer;
+		super();
 	}
 
-	public static function fromFile(fragmentPath:String, ?vertexPath:String, ?version:String):FunkinShader {
-		return new FunkinShader().loadShaderFile(fragmentPath, vertexPath, version);
-	}
+	static var IMPORT_REGEX = ~/#import\s+<(.*)>/;
 
-	public function loadShaderFile(fragmentPath:String, ?vertexPath:String, ?version:String):FunkinShader {
-		if (vertexPath == null) {
-			final idx = fragmentPath.lastIndexOf(".");
-			if (idx == -1) vertexPath = fragmentPath;
-			else vertexPath = fragmentPath.substr(0, idx);
-		}
-
-		var frag = FlxRuntimeShader._getPath(fragmentPath, false), vert = FlxRuntimeShader._getPath(vertexPath, true);
-		if (frag == null) frag = FlxRuntimeShader._getPath(Paths.fragShader(fragmentPath), false);
-		if (vert == null) vert = FlxRuntimeShader._getPath(Paths.vertShader(vertexPath), true);
-		_fromFile(frag, vert, version ?? (frag != null || vert != null ? Flags.DEFAULT_GLSL_VERSION : null));
-
-		return this;
-	}
-
-	#if REGION /* IHScriptCustomBehaviour */
-	// 0 = other, 1 = ShaderParameter, 2 = ShaderInput
-	#if cpp
-	static final __paramTypeCache:haxe.ds.ObjectMap<Dynamic, Int> = new haxe.ds.ObjectMap();
-	#else
-	static final __paramTypeCache:Map<String, Int> = [];
-	#end
-
-	static function __paramTypeOf(?cls:Class<Dynamic>):Int {
-		if (cls == null) return 0;
-
-		#if !cpp
-		final name = Type.getClassName(cls);
-		#end
-
-		var paramType = __paramTypeCache.get(cls);
-		if (paramType == null) {
-			#if cpp
-			final name = Type.getClassName(cls);
-			#end
-			__paramTypeCache.set(#if cpp cls #else name #end,
-				paramType = name.startsWith("openfl.display.ShaderParameter") ? 1 : (name.startsWith("openfl.display.ShaderInput") ? 2 : 0));
-		}
-
-		return paramType;
-	}
-
-	public function hget(name:String):Dynamic {
-		if (__thisHasField(name) || __instanceHasField('get_$name')) return Reflect.getProperty(this, name);
-
-		if (__glSourceDirty) __init();
-
-		final field = Reflect.field(__data, name);
-		if (field == null) return null;
-
-		switch (__paramTypeOf(Type.getClass(field)))
+	private function processImports(value:String, type:Int):String
+	{
+		while(IMPORT_REGEX.match(value))
 		{
-			case 1: return (field.__length > 1) ? field.value : field.value[0];
-			case 2: return field.input;
-			default: return field;
+			var importPath = IMPORT_REGEX.matched(1);
+			var importSource = Assets.getText("assets/shaders/" + importPath);
+			if(importSource == null) {
+				var fileName = type == FRAGMENT_SHADER ? fragFileName : vertFileName;
+				Logs.traceColored([
+					Logs.logText('[Shader] ', RED),
+					Logs.logText('Failed to import shader ${importPath} in ${fileName}', RED),
+				]);
+			} else {
+				value = value.replace(IMPORT_REGEX.matched(0), importSource);
+			}
 		}
+		return value;
 	}
 
-	public function hset(name:String, val:Dynamic):Dynamic {
-		final setFuncName = 'set_$name';
-		if (__instanceHasField(setFuncName)) {
-			return Reflect.callMethod(this, Reflect.field(this, setFuncName), [val]);
-		}
-		else if (__thisHasField(name)) {
-			Reflect.setProperty(this, name, val);
-			return val;
-		}
+	static var ERROR_POS_REGEX = ~/(\d+):(\d+): (.*)/g;
+	static var ERROR_REGEX = ~/ERROR: (\d+):(\d+): (.*)/g;
+	static var ERROR_REGEX_2 = ~/(\d+)\((\d+)\) : error ([^:]+): (.*)/g;
+	@:noCompletion private override function __createGLShader(source:String, type:Int):GLShader
+	{
+		var gl = __context.gl;
 
-		if (__glSourceDirty) __init();
+		var shader = gl.createShader(type);
+		gl.shaderSource(shader, source);
+		gl.compileShader(shader);
+		var shaderInfoLog = gl.getShaderInfoLog(shader);
+		var hasInfoLog = shaderInfoLog != null && StringTools.trim(shaderInfoLog) != "";
+		var compileStatus = gl.getShaderParameter(shader, gl.COMPILE_STATUS);
 
-		final field = Reflect.field(__data, name);
-		if (field == null) {
-			Reflect.setField(__data, name, val);
-			return val;
-		}
-
-		final isNotNull = val != null;
-
-		switch (__paramTypeOf(Type.getClass(field))) {
-			case 1:
-				if (field.__length > 1) {
-					if (isNotNull && !(val is Array)) {
-						throw new ShaderTypeException(name, Type.getClass(val), Array);
-						return null;
-					}
-					return field.value = val;
+		if (hasInfoLog || compileStatus == 0)
+		{
+			var isVertexShader = type == gl.VERTEX_SHADER;
+			var messageBuf = new StringBuf();
+			messageBuf.add((compileStatus == 0) ? "Error" : "Info");
+			if(isVertexShader) {
+				messageBuf.add(" compiling vertex shader");
+				if(vertFileName != null && vertFileName.length > 0) {
+					messageBuf.add(" (" + vertFileName + ")");
 				}
-				else {
-					// that means we wait for a single number, instead of an array
-					if (field.__isInt && isNotNull && !(val is Int)) {
-						throw new ShaderTypeException(name, Type.getClass(val), 'Int');
-						return null;
-					} else
-					if (field.__isBool && isNotNull && !(val is Bool)) {
-						throw new ShaderTypeException(name, Type.getClass(val), 'Bool');
-						return null;
-					} else
-					if (field.__isFloat && isNotNull && !(val is Float)) {
-						throw new ShaderTypeException(name, Type.getClass(val), 'Float');
-						return null;
-					}
-					return field.value = isNotNull ? [val] : null;
+			} else {
+				messageBuf.add(" compiling fragment shader");
+				if(fragFileName != null && fragFileName.length > 0) {
+					messageBuf.add(" (" + fragFileName + ")");
 				}
+			}
+			messageBuf.add("\n");
+			var errorPositions = [];
+			var regex = null;
+			var tmp = shaderInfoLog;
+			if(shaderInfoLog.contains(" : error ")) {
+				regex = ERROR_REGEX_2;
 
-			case 2:
-				// shader input!!
-				var bitmap:BitmapData;
-				if (!isNotNull) bitmap = null;
-				else if (val is BitmapData) bitmap = val;
-				else if (val is FlxGraphic) bitmap = val.bitmap;
-				else {
-					throw new ShaderTypeException(name, Type.getClass(val), BitmapData);
-					return null;
+				while(regex.match(tmp)) {
+					errorPositions.push(new ShaderErrorPosition(regex.matched(2), regex.matched(1), regex.matched(4)));
+					tmp = regex.matchedRight();
 				}
-				field.input = bitmap;
-				return val;
+			} else if(shaderInfoLog.contains("ERROR: ")) {
+				regex = ERROR_REGEX;
 
-			default:
-				Reflect.setField(__data, name, val);
-				return val;
+				while(regex.match(tmp)) {
+					errorPositions.push(new ShaderErrorPosition(regex.matched(2), regex.matched(1), regex.matched(3)));
+					tmp = regex.matchedRight();
+				}
+			} else {
+				regex = ERROR_POS_REGEX;
+
+				while(regex.match(tmp)) {
+					errorPositions.push(new ShaderErrorPosition(regex.matched(2), regex.matched(1), regex.matched(3)));
+					tmp = regex.matchedRight();
+				}
+			}
+			var splitSource = source.split("\n");
+			for(error in errorPositions) {
+				messageBuf.add("ERROR: Line: " + error.line);
+				if(error.column > 0) {
+					messageBuf.add(", Column: " + error.column);
+				}
+				messageBuf.add(", " + error.message);
+				if(error.line < splitSource.length) {
+					messageBuf.add("\nLine: ");
+					messageBuf.add(splitSource[error.line-1].trim());
+				}
+				messageBuf.add("\n\n");
+			}
+			var hasErrorPosition = errorPositions.length > 0;
+			if(hasErrorPosition) {
+				messageBuf.add("Raw shader info log:\n");
+			}
+			messageBuf.add(shaderInfoLog);
+			messageBuf.add("\n");
+			messageBuf.add(source);
+
+			var message = messageBuf.toString();
+			if (compileStatus == 0)
+			{
+				#if (mobile || web)
+                funkin.backend.utils.NativeAPI.showMessageBox("Shader Compile Error!", message, MSG_ERROR);
+				#end
+				Log.error(message);
+			}
+			else if (hasInfoLog) Log.debug(message);
 		}
+
+		return shader;
 	}
-	#end
 
-	override function _fromFile(fragmentPath:Null<String>, vertexPath:Null<String>, version:Null<String>):Void {
-		super._fromFile(fragmentPath, vertexPath, version);
+	@:noCompletion private override function __createGLProgram(vertexSource:String, fragmentSource:String):GLProgram
+	{
+		var program:GLProgram = null;
+		try
+		{
+			var gl = __context.gl;
 
-		if (fragmentPath != null) {
-			final library = AssetsLibraryList.getCleanLibrary(Paths.assetsTree.getAssetPathLibrary(fragmentPath));
-			if (library is ModsFolderLibrary) __cacheProgramId += ", fragmentEditedTime: " + cast(library, ModsFolderLibrary).getEditedTime(fragmentPath);
+			var vertexShader = __createGLShader(vertexSource, gl.VERTEX_SHADER);
+			var fragmentShader = __createGLShader(fragmentSource, gl.FRAGMENT_SHADER);
+
+			program = gl.createProgram();
+
+			// Fix support for drivers that don't draw if attribute 0 is disabled
+			for (param in __paramFloat)
+			{
+				if (param.name.indexOf("Position") > -1 && StringTools.startsWith(param.name, "openfl_"))
+				{
+					gl.bindAttribLocation(program, 0, param.name);
+					break;
+				}
+			}
+
+			gl.attachShader(program, vertexShader);
+			gl.attachShader(program, fragmentShader);
+			gl.linkProgram(program);
+
+			if (gl.getProgramParameter(program, gl.LINK_STATUS) == 0)
+			{
+				var messageBuf = new StringBuf();
+				messageBuf.add("Unable to initialize the shader program");
+				messageBuf.add("\n");
+				messageBuf.add(gl.getProgramInfoLog(program));
+				var message = messageBuf.toString();
+				#if (mobile || web)
+                funkin.backend.utils.NativeAPI.showMessageBox("Shader Compile Error!", message, MSG_ERROR);
+				#end
+				Log.error(message);
+			}
+		}
+		catch (error:Dynamic)
+		{
+			Logs.traceColored([
+				Logs.logText('[Shader] ', BLUE),
+				Logs.logText('Failed to compile shader ${fileName}: ', RED),
+				Logs.logText(Std.string(error))
+			], TRACE);
+			
+			#if (mobile || web)
+            funkin.backend.utils.NativeAPI.showMessageBox("Shader Compile Error!", 'Failed to compile shader ${fileName}: \n${Std.string(error)}', MSG_ERROR);
+			#end
+		}
+		return program;
+
+		return program;
+	}
+
+	var glRawFragmentSource:String;
+	var glRawVertexSource:String;
+
+	@:noCompletion override private function set_glFragmentSource(value:String):String
+	{
+		if(value == null)
+			value = ShaderTemplates.defaultFragmentSource;
+		glRawFragmentSource = value;
+		value = processImports(value, FRAGMENT_SHADER);
+		
+		// 检测是否已经是现代 GLSL 300 es (以 #version 开头)
+		var isModernGLSL = value.startsWith("#version");
+		
+		if (!isModernGLSL) {
+			value = value.replace("#pragma header", ShaderTemplates.fragHeader).replace("#pragma body", ShaderTemplates.fragBody);
+		}
+		
+		if (value != __glFragmentSource)
+		{
+			__glSourceDirty = true;
 		}
 
-		if (vertexPath != null) {
-			final library = AssetsLibraryList.getCleanLibrary(Paths.assetsTree.getAssetPathLibrary(vertexPath));
-			if (library is ModsFolderLibrary) __cacheProgramId += ", vertexEditedTime: " + cast(library, ModsFolderLibrary).getEditedTime(vertexPath);
+		return __glFragmentSource = value;
+	}
+
+	@:noCompletion override private function set_glVertexSource(value:String):String
+	{
+		if(value == null)
+			value = ShaderTemplates.defaultVertexSource;
+		glRawVertexSource = value;
+		value = processImports(value, VERTEX_SHADER);
+
+		// 检测是否已经是现代 GLSL 300 es
+		var isModernGLSL = value.startsWith("#version");
+		
+		if (!isModernGLSL) {
+			var useBackCompat:Bool = true;
+			for (regex in ShaderTemplates.vertBackCompatVarList) if (!regex.match(value)) {
+				useBackCompat = false;
+				break;
+			}
+
+			var header = useBackCompat ? ShaderTemplates.vertHeaderBackCompat : ShaderTemplates.vertHeader;
+			var body = useBackCompat ? ShaderTemplates.vertBodyBackCompat : ShaderTemplates.vertBody;
+
+			value = value.replace("#pragma header", header).replace("#pragma body", body);
 		}
+
+		if (value != __glVertexSource)
+		{
+			__glSourceDirty = true;
+		}
+
+		return __glVertexSource = value;
 	}
 
 	override function __updateGL():Void {
@@ -184,107 +283,512 @@ class FunkinShader extends FlxRuntimeShader implements IHScriptCustomBehaviour {
 		super.__updateGL();
 	}
 
-	override function __createAssembler():Void {
-		__glSourceAssembler = new FunkinShaderSourceAssembler(this);
+	@:noCompletion private override function __initGL():Void
+	{
+		if (__glSourceDirty || __paramBool == null)
+		{
+			__glSourceDirty = false;
+			program = null;
+
+			__inputBitmapData = new Array();
+			__paramBool = new Array();
+			__paramFloat = new Array();
+			__paramInt = new Array();
+
+			__processGLData(glVertexSource, "attribute");
+			__processGLData(glVertexSource, "uniform");
+			__processGLData(glFragmentSource, "uniform");
+		}
+
+		if (__context != null && program == null)
+		{
+			// 检测是否为现代 GLSL 300 es
+			var isModernGLSL = glRawFragmentSource.startsWith("#version") || glRawVertexSource.startsWith("#version");
+			
+			var gl = __context.gl;
+			var vertex:String;
+			var fragment:String;
+			
+			if (isModernGLSL) {
+				// 现代 GLSL：直接使用源码，不添加前缀
+				vertex = glVertexSource;
+				fragment = glFragmentSource;
+			} else {
+				// 传统 GLSL：添加前缀和模板
+				var prefixBuf = new StringBuf();
+				prefixBuf.add('#version ${glslVer}\n');
+				prefixBuf.add(shaderPrefix);
+
+				prefixBuf.add("#ifdef GL_ES\n");
+				if (precisionHint == FULL) {
+					prefixBuf.add("#ifdef GL_FRAGMENT_PRECISION_HIGH\n");
+					prefixBuf.add("precision highp float;\n");
+					prefixBuf.add("#else\n");
+					prefixBuf.add("precision mediump float;\n");
+					prefixBuf.add("#endif\n");
+				} else {
+					prefixBuf.add("precision lowp float;\n");
+				}
+				prefixBuf.add("#endif\n");
+
+				var prefix = prefixBuf.toString();
+
+				vertex = prefix + vertexPrefix + glVertexSource;
+				fragment = prefix + fragmentPrefix + glFragmentSource;
+			}
+
+			var id = vertex + fragment;
+
+			if (__context.__programs.exists(id))
+			{
+				program = __context.__programs.get(id);
+			}
+			else
+			{
+				program = __context.createProgram(GLSL);
+				program.__glProgram = __createGLProgram(vertex, fragment);
+				__context.__programs.set(id, program);
+			}
+
+			if (program != null)
+			{
+				glProgram = program.__glProgram;
+
+				for (input in __inputBitmapData) {
+
+					if (input.__isUniform) {
+						input.index = gl.getUniformLocation(glProgram, input.name);
+					} else {
+						input.index = gl.getAttribLocation(glProgram, input.name);
+					}
+				}
+
+				for (parameter in __paramBool) {
+					if (parameter.__isUniform) {
+						parameter.index = gl.getUniformLocation(glProgram, parameter.name);
+					} else {
+						parameter.index = gl.getAttribLocation(glProgram, parameter.name);
+					}
+				}
+
+				for (parameter in __paramFloat) {
+					if (parameter.__isUniform) {
+						parameter.index = gl.getUniformLocation(glProgram, parameter.name);
+					} else {
+						parameter.index = gl.getAttribLocation(glProgram, parameter.name);
+					}
+				}
+
+				for (parameter in __paramInt) {
+					if (parameter.__isUniform) {
+						parameter.index = gl.getUniformLocation(glProgram, parameter.name);
+					} else {
+						parameter.index = gl.getAttribLocation(glProgram, parameter.name);
+					}
+				}
+			}
+			// initInstance(vertex, fragment); // btw make sure to disable the prefixes for ._isInstance
+		}
 	}
 
-	override function __getParameterDefault(assign:Null<String>, type:ShaderParameterType, isSampler:Bool):Dynamic {
-		if (isSampler && assign != null)
-		{
-			var p = assign.charAt(0);
-			if ((p == "'" || p == '"') && assign.charAt(assign.length - 1) == p) assign = assign.substring(1, assign.length - 1);
+	var __cancelNextProcessGLData:Bool = false;
+	@:noCompletion private override function __processGLData(source:String, storageType:String):Void
+	{
+		onProcessGLData.dispatch(source, storageType);
+		if (__cancelNextProcessGLData != (__cancelNextProcessGLData = false))
+			return;
+		var lastMatch = 0, position, regex, name, type;
 
-			var path = Paths.image(assign);
-			if (FlxG.assets.exists(path))
-			{
-				var graphic = FlxG.bitmap.add(path);
-				if (graphic != null) return graphic.bitmap;
+		var isModernGLSL = glRawFragmentSource.startsWith("#version") || glRawVertexSource.startsWith("#version");
+		
+		if (storageType == "uniform")
+		{
+			if (isModernGLSL) {
+				// 现代 GLSL: 支持 layout 限定符
+				regex = ~/uniform\s+(?:layout\s*\([^)]*\)\s*)?([A-Za-z0-9_]+)\s+([A-Za-z0-9_]+)/;
+			} else {
+				regex = ~/uniform ([A-Za-z0-9]+) ([A-Za-z0-9_]+)/;
+			}
+		}
+		else
+		{
+			if (isModernGLSL) {
+				// 现代 GLSL: 使用 in 代替 attribute，支持 layout
+				regex = ~/(?:in|attribute)\s+(?:layout\s*\([^)]*\)\s*)?([A-Za-z0-9_]+)\s+([A-Za-z0-9_]+)/;
+			} else {
+				regex = ~/attribute ([A-Za-z0-9]+) ([A-Za-z0-9_]+)/;
 			}
 		}
 
-		return super.__getParameterDefault(assign, type, isSampler);
+		while (regex.matchSub(source, lastMatch))
+		{
+			type = regex.matched(1);
+			name = regex.matched(2);
+
+			if (StringTools.startsWith(name, "gl_"))
+			{
+				continue;
+			}
+
+			var isUniform = (storageType == "uniform");
+			registerParameter(name, type, isUniform);
+
+			position = regex.matchedPos();
+			lastMatch = position.pos + position.len;
+		}
 	}
 
-	override function toString():String {
-		return __cacheProgramId != null ? 'FunkinShader(${__cacheProgramId})' : 'FunkinShader';
+	function registerParameter(name:String, type:String, isUniform:Bool):Void
+	{
+		if (StringTools.startsWith(type, "sampler"))
+		{
+			var input = new ShaderInput<BitmapData>();
+			input.name = name;
+			input.__isUniform = isUniform;
+			__inputBitmapData.push(input);
+
+			switch (name)
+			{
+				case "openfl_Texture":
+					__texture = input;
+				case "bitmap":
+					__bitmap = input;
+				default:
+			}
+
+			Reflect.setField(__data, name, input);
+			try{Reflect.setField(this, name, input);} catch(e) {}
+		}
+		else if (!Reflect.hasField(__data, name) || Reflect.field(__data, name) == null)
+		{
+			var parameterType:ShaderParameterType = switch (type)
+			{
+				case "bool": BOOL;
+				case "double", "float": FLOAT;
+				case "int", "uint": INT;
+				case "bvec2": BOOL2;
+				case "bvec3": BOOL3;
+				case "bvec4": BOOL4;
+				case "ivec2", "uvec2": INT2;
+				case "ivec3", "uvec3": INT3;
+				case "ivec4", "uvec4": INT4;
+				case "vec2", "dvec2": FLOAT2;
+				case "vec3", "dvec3": FLOAT3;
+				case "vec4", "dvec4": FLOAT4;
+				case "mat2", "mat2x2": MATRIX2X2;
+				case "mat2x3": MATRIX2X3;
+				case "mat2x4": MATRIX2X4;
+				case "mat3x2": MATRIX3X2;
+				case "mat3", "mat3x3": MATRIX3X3;
+				case "mat3x4": MATRIX3X4;
+				case "mat4x2": MATRIX4X2;
+				case "mat4x3": MATRIX4X3;
+				case "mat4", "mat4x4": MATRIX4X4;
+				default: null;
+			}
+
+			var length = switch (parameterType)
+			{
+				case BOOL2, INT2, FLOAT2: 2;
+				case BOOL3, INT3, FLOAT3: 3;
+				case BOOL4, INT4, FLOAT4, MATRIX2X2: 4;
+				case MATRIX3X3: 9;
+				case MATRIX4X4: 16;
+				default: 1;
+			}
+
+			var arrayLength = switch (parameterType)
+			{
+				case MATRIX2X2: 2;
+				case MATRIX3X3: 3;
+				case MATRIX4X4: 4;
+				default: 1;
+			}
+
+			switch (parameterType)
+			{
+				case BOOL, BOOL2, BOOL3, BOOL4:
+					var parameter = new ShaderParameter<Bool>();
+					parameter.name = name;
+					parameter.type = parameterType;
+					parameter.__arrayLength = arrayLength;
+					parameter.__isBool = true;
+					parameter.__isUniform = isUniform;
+					parameter.__length = length;
+					__paramBool.push(parameter);
+
+					if (name == "openfl_HasColorTransform")
+					{
+						__hasColorTransform = parameter;
+					}
+
+					Reflect.setField(__data, name, parameter);
+					try{Reflect.setField(this, name, parameter);} catch(e) {}
+
+				case INT, INT2, INT3, INT4:
+					var parameter = new ShaderParameter<Int>();
+					parameter.name = name;
+					parameter.type = parameterType;
+					parameter.__arrayLength = arrayLength;
+					parameter.__isInt = true;
+					parameter.__isUniform = isUniform;
+					parameter.__length = length;
+					__paramInt.push(parameter);
+					Reflect.setField(__data, name, parameter);
+					try{Reflect.setField(this, name, parameter);} catch(e) {}
+
+				default:
+					var parameter = new ShaderParameter<Float>();
+					parameter.name = name;
+					parameter.type = parameterType;
+					parameter.__arrayLength = arrayLength;
+					#if lime
+					if (arrayLength > 0) parameter.__uniformMatrix = new Float32Array(arrayLength * arrayLength);
+					#end
+					parameter.__isFloat = true;
+					parameter.__isUniform = isUniform;
+					parameter.__length = length;
+					__paramFloat.push(parameter);
+
+					if (StringTools.startsWith(name, "openfl_"))
+					{
+						switch (name)
+						{
+							case "openfl_Alpha": __alpha = parameter;
+							case "openfl_ColorMultiplier": __colorMultiplier = parameter;
+							case "openfl_ColorOffset": __colorOffset = parameter;
+							case "openfl_Matrix": __matrix = parameter;
+							case "openfl_Position": __position = parameter;
+							case "openfl_TextureCoord": __textureCoord = parameter;
+							case "openfl_TextureSize": __textureSize = parameter;
+							default:
+						}
+					}
+
+					Reflect.setField(__data, name, parameter);
+					try{Reflect.setField(this, name, parameter);} catch(e) {}
+			}
+		}
 	}
 
-	#if REGION /* Backward Compatibility */
-	private static var __instanceFields = Type.getInstanceFields(FunkinShader);
-	private static var FRAGMENT_SHADER = 0;
-	private static var VERTEX_SHADER = 1;
+	public function hget(name:String):Dynamic {
+		if (__instanceFields.contains(name) || __instanceFields.contains('get_${name}'))
+			return Reflect.getProperty(this, name);
+		if (!Reflect.hasField(data, name))
+			return null;
+		var field:Dynamic = Reflect.field(data, name);
+		var cl:String = Type.getClassName(Type.getClass(field));
 
-	// These not triggering shader resets is intended, or it'll cause lag spikes
-	// It's recommended to use Flags
-	public var shaderPrefix:String = Flags.FUNKIN_SHADER_CODE_PREFIX;
-	public var fragmentPrefix:String = Flags.FUNKIN_SHADER_CODE_FRAGMENT_PREFIX;
-	public var vertexPrefix:String = Flags.FUNKIN_SHADER_CODE_VERTEX_PREFIX;
+		// little problem we are facing boys...
 
-	public var fileName(get, set):String;
-	inline function get_fileName():String return _fragmentFilePath ?? _vertexFilePath ?? "FunkinShader";
-	inline function set_fileName(v:String):String return _fragmentFilePath = _vertexFilePath = v;
+		// cant do "field is ShaderInput" because ShaderInput has the @:generic metadata
+		// aka instead of ShaderInput<Float> it gets built as ShaderInput_Float
+		// this should be fine tho because we check the class, and the fields don't vary based on the type
 
-	public var fragFileName(get, set):String;
-	inline function get_fragFileName():String return _fragmentFilePath ?? "FunkinShader";
-	inline function set_fragFileName(v:String):String return _fragmentFilePath = v;
+		// thanks for looking in the code cne fans :D!! -lunar
 
-	public var vertFileName(get, set):String;
-	inline function get_vertFileName():String return _vertexFilePath ?? "FunkinShader";
-	inline function set_vertFileName(v:String):String return _vertexFilePath = v;
-
-	public var glslVer(get, set):String;
-	inline function get_glslVer():String return glVersion;
-	inline function set_glslVer(v:String):String return glVersion = v;
-
-	public var glRawFragmentSource(get, set):String;
-	inline function get_glRawFragmentSource():String return __glFragmentSourceRaw;
-	inline function set_glRawFragmentSource(v:String):String return __glFragmentSourceRaw = v;
-
-	public var glRawVertexSource(get, set):String;
-	inline function get_glRawVertexSource():String return __glVertexSourceRaw;
-	inline function set_glRawVertexSource(v:String):String return __glVertexSourceRaw = v;
-
-	function thisHasField(v:String):Bool return __thisHasField(v);
-
-	function registerParameter(name:String, type:String, isUniform:Bool) {
-		__registerParameter(name, Shader.getParameterTypeFromGLSL(type, false), StringTools.startsWith(type, "sampler"), 1, null, isUniform, null);
+		if (cl.startsWith("openfl.display.ShaderParameter"))
+			return (field.__length > 1) ? field.value : field.value[0];
+		else if (cl.startsWith("openfl.display.ShaderInput"))
+			return field.input;
+		return field;
 	}
-	#end
 
-	#if REGION /* Deprecated */
-	// Unused... cne-openfl uses a different system
-	var __cancelNextProcessGLData:Bool = false;
-	public var onProcessGLData:FlxTypedSignal<(String, String)->Void> = new FlxTypedSignal<(String, String)->Void>();
-	#end
+	public function hset(name:String, val:Dynamic):Dynamic {
+		if (__instanceFields.contains(name) || __instanceFields.contains('set_${name}')) {
+			Reflect.setProperty(this, name, val);
+			return val;
+		}
+
+		if (!Reflect.hasField(data, name)) {
+			Reflect.setField(data, name, val);
+			return val;
+		}
+
+		var field = Reflect.field(data, name);
+		var cl = Type.getClassName(Type.getClass(field));
+		var isNotNull = val != null;
+		// cant do "field is ShaderInput" for some reason
+		if (cl.startsWith("openfl.display.ShaderParameter")) {
+			if (field.__length <= 1) {
+				// that means we wait for a single number, instead of an array
+				if (field.__isInt && isNotNull && !(val is Int)) {
+					throw new ShaderTypeException(name, Type.getClass(val), 'Int');
+					return null;
+				} else
+				if (field.__isBool && isNotNull && !(val is Bool)) {
+					throw new ShaderTypeException(name, Type.getClass(val), 'Bool');
+					return null;
+				} else
+				if (field.__isFloat && isNotNull && !(val is Float)) {
+					throw new ShaderTypeException(name, Type.getClass(val), 'Float');
+					return null;
+				}
+				return field.value = isNotNull ? [val] : null;
+			} else {
+				if (isNotNull && !(val is Array)) {
+					throw new ShaderTypeException(name, Type.getClass(val), Array);
+					return null;
+				}
+				return field.value = val;
+			}
+		} else if (cl.startsWith("openfl.display.ShaderInput")) {
+			// shader input!!
+			var bitmap:BitmapData;
+			if (!isNotNull) bitmap = null;
+			else if (val is BitmapData) bitmap = val;
+			else if (val is FlxGraphic) bitmap = val.bitmap;
+			else {
+				throw new ShaderTypeException(name, Type.getClass(val), BitmapData);
+				return null;
+			}
+			field.input = bitmap;
+		}
+
+		return val;
+	}
 }
 
-class FunkinShaderSourceAssembler extends FlxRuntimeShader.FlxShaderSourceAssembler {
-	final funkinParent:FunkinShader;
+class ShaderTemplates {
+	public static final fragHeader:String = "varying float openfl_Alphav;
+varying vec4 openfl_ColorMultiplierv;
+varying vec4 openfl_ColorOffsetv;
+varying vec2 openfl_TextureCoordv;
 
-	public function new(parent:FunkinShader) {
-		super(funkinParent = parent);
+uniform bool openfl_HasColorTransform;
+uniform vec2 openfl_TextureSize;
+uniform sampler2D bitmap;
+
+uniform bool hasTransform;
+uniform bool hasColorTransform;
+
+vec4 applyFlixelEffects(vec4 color) {
+	if(!hasTransform) {
+		return color;
 	}
 
-	override function __getIncludeSource(include:String, fromVertex:Bool):Null<String> {
-		final path = Paths.getPath('shaders/' + include);
-		if (Assets.exists(path)) return Assets.getText(path);
-
-		final fallback = super.__getIncludeSource(include, fromVertex);
-		if (fallback != null) return fallback;
-
-		Logs.traceColored([
-			Logs.logText('[Shader] ', RED),
-			Logs.logText('Failed to import shader $include', RED),
-		]);
-		return null;
+	if(color.a == 0.0) {
+		return vec4(0.0, 0.0, 0.0, 0.0);
 	}
 
-	override function __appendPrefix(source:String, versionNumber:Int, versionProfile:String, extensions:Map<String, String>, isVertex:Bool,
-			precisionHint:Null<ShaderPrecision>):String
-	{
-		source = funkinParent.shaderPrefix + '\n' + (isVertex ? funkinParent.vertexPrefix : funkinParent.fragmentPrefix) + '\n' + source;
-		return super.__appendPrefix(source, versionNumber, versionProfile, extensions, isVertex, precisionHint);
+	if(!hasColorTransform) {
+		return color * openfl_Alphav;
 	}
+
+	color.rgb = color.rgb / color.a;
+	color = clamp(openfl_ColorOffsetv + (color * openfl_ColorMultiplierv), 0.0, 1.0);
+
+	if(color.a > 0.0) {
+		return vec4(color.rgb * color.a * openfl_Alphav, color.a * openfl_Alphav);
+	}
+	return vec4(0.0, 0.0, 0.0, 0.0);
+}
+
+vec4 flixel_texture2D(sampler2D bitmap, vec2 coord) {
+	vec4 color = texture2D(bitmap, coord);
+	return applyFlixelEffects(color);
+}
+
+uniform vec4 _camSize;
+
+float map(float value, float min1, float max1, float min2, float max2) {
+	return min2 + (value - min1) * (max2 - min2) / (max1 - min1);
+}
+
+vec2 getCamPos(vec2 pos) {
+	vec4 size = _camSize / vec4(openfl_TextureSize, openfl_TextureSize);
+	return vec2(map(pos.x, size.x, size.x + size.z, 0.0, 1.0), map(pos.y, size.y, size.y + size.w, 0.0, 1.0));
+}
+vec2 camToOg(vec2 pos) {
+	vec4 size = _camSize / vec4(openfl_TextureSize, openfl_TextureSize);
+	return vec2(map(pos.x, 0.0, 1.0, size.x, size.x + size.z), map(pos.y, 0.0, 1.0, size.y, size.y + size.w));
+}
+vec4 textureCam(sampler2D bitmap, vec2 pos) {
+	return flixel_texture2D(bitmap, camToOg(pos));
+}";
+
+	public static final fragBody:String = "gl_FragColor = flixel_texture2D(bitmap, openfl_TextureCoordv);";
+	public static final vertHeader:String = "attribute float openfl_Alpha;
+attribute vec4 openfl_ColorMultiplier;
+attribute vec4 openfl_ColorOffset;
+attribute vec4 openfl_Position;
+attribute vec2 openfl_TextureCoord;
+
+varying float openfl_Alphav;
+varying vec4 openfl_ColorMultiplierv;
+varying vec4 openfl_ColorOffsetv;
+varying vec2 openfl_TextureCoordv;
+
+uniform mat4 openfl_Matrix;
+uniform bool openfl_HasColorTransform;
+uniform vec2 openfl_TextureSize;
+
+attribute float alpha;
+attribute vec4 colorMultiplier;
+attribute vec4 colorOffset;
+uniform bool hasColorTransform;";
+
+	public static final vertBody:String = "openfl_Alphav = openfl_Alpha;
+openfl_TextureCoordv = openfl_TextureCoord;
+
+if(openfl_HasColorTransform) {
+	openfl_ColorMultiplierv = openfl_ColorMultiplier;
+	openfl_ColorOffsetv = openfl_ColorOffset / 255.0;
+}
+
+openfl_Alphav = openfl_Alpha * alpha;
+
+if(hasColorTransform) {
+	openfl_ColorOffsetv = colorOffset / 255.0;
+	openfl_ColorMultiplierv = colorMultiplier;
+}
+
+gl_Position = openfl_Matrix * openfl_Position;";
+
+// TODO: make this ignore comments
+public static final vertBackCompatVarList:Array<EReg> = [
+	~/attribute float alpha/,
+	~/attribute vec4 colorMultiplier/,
+	~/attribute vec4 colorOffset/,
+	~/uniform bool hasColorTransform/
+];
+
+public static final vertHeaderBackCompat:String = "attribute float openfl_Alpha;
+attribute vec4 openfl_ColorMultiplier;
+attribute vec4 openfl_ColorOffset;
+attribute vec4 openfl_Position;
+attribute vec2 openfl_TextureCoord;
+
+varying float openfl_Alphav;
+varying vec4 openfl_ColorMultiplierv;
+varying vec4 openfl_ColorOffsetv;
+varying vec2 openfl_TextureCoordv;
+
+uniform mat4 openfl_Matrix;
+uniform bool openfl_HasColorTransform;
+uniform vec2 openfl_TextureSize;";
+
+public static final vertBodyBackCompat:String = "openfl_Alphav = openfl_Alpha;
+openfl_TextureCoordv = openfl_TextureCoord;
+
+if(openfl_HasColorTransform) {
+	openfl_ColorMultiplierv = openfl_ColorMultiplier;
+	openfl_ColorOffsetv = openfl_ColorOffset / 255.0;
+}
+
+gl_Position = openfl_Matrix * openfl_Position;";
+
+	public static final defaultVertexSource:String = "#pragma header
+
+void main(void) {
+	#pragma body
+}";
+
+	public static final defaultFragmentSource:String = "#pragma header
+
+void main(void) {
+	#pragma body
+}";
 }
 
 class ShaderTypeException extends Exception {
@@ -300,46 +804,14 @@ class ShaderTypeException extends Exception {
 	}
 }
 
-#if REGION /* Backward Compatibility */
-class ShaderTemplates {
-	public static final vertHeader:String #if !macro = FlxGraphicsShader.classGLVertexPragmas.get("header") #end;
+class ShaderErrorPosition {
+	public var column:Int;
+	public var line:Int;
+	public var message:String;
 
-	public static final vertBody:String #if !macro = FlxGraphicsShader.classGLVertexPragmas.get("body") #end;
-
-	public static final fragHeader:String #if !macro = FlxGraphicsShader.classGLFragmentPragmas.get("header") #end;
-
-	public static final fragBody:String #if !macro = FlxGraphicsShader.classGLFragmentPragmas.get("body") #end;
-
-	public static final vertBackCompatVarList:Array<EReg> = [
-		~/attribute float alpha/,
-		~/attribute vec4 colorMultiplier/,
-		~/attribute vec4 colorOffset/,
-		~/uniform bool hasColorTransform/
-	];
-
-	public static final vertHeaderBackCompat:String = "attribute float openfl_Alpha;
-attribute vec4 openfl_ColorMultiplier;
-attribute vec4 openfl_ColorOffset;
-attribute vec4 openfl_Position;
-attribute vec2 openfl_TextureCoord;
-
-varying float openfl_Alphav;
-varying vec4 openfl_ColorMultiplierv;
-varying vec4 openfl_ColorOffsetv;
-varying vec2 openfl_TextureCoordv;
-
-uniform mat4 openfl_Matrix;
-uniform bool openfl_HasColorTransform;
-uniform vec2 openfl_TextureSize;";
-
-	public static final vertBodyBackCompat:String = "openfl_Alphav = openfl_Alpha;
-openfl_TextureCoordv = openfl_TextureCoord;
-
-if(openfl_HasColorTransform) {
-	openfl_ColorMultiplierv = openfl_ColorMultiplier;
-	openfl_ColorOffsetv = openfl_ColorOffset / 255.0;
+	public function new(line:String, column:String, message:String) {
+		this.line = Std.parseInt(line);
+		this.column = Std.parseInt(column);
+		this.message = message;
+	}
 }
-
-gl_Position = openfl_Matrix * openfl_Position;";
-}
-#end

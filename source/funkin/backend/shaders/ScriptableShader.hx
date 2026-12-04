@@ -4,7 +4,6 @@ import hscript.IHScriptCustomBehaviour;
 import funkin.backend.scripting.events.shader.ShaderProcessEvent;
 import funkin.backend.scripting.ScriptPack;
 import funkin.backend.scripting.Script;
-import haxe.io.Path;
 
 @:structInit
 class FieldInfo {
@@ -24,14 +23,14 @@ class ScriptableShader extends FlxBasic implements IHScriptCustomBehaviour {
 	public function new(shader:FunkinShader, ?scriptName:String, ?parentScriptPack:ScriptPack) {
 		super();
 
-		this.shader = shader;
-
-		if (parentScriptPack == null && PlayState.instance != null)
+		if(parentScriptPack == null && PlayState.instance != null)
 			parentScriptPack = PlayState.instance.scripts;
 
-		if (scriptName != null) script = Script.create(Paths.script('shaders/$scriptName'));
-		else script = Script.create(Paths.script(Path.withoutExtension(shader._fragmentFilePath ?? shader._vertexFilePath ?? ""), null, true));
+		if(scriptName == null)
+			if((shader is CustomShader)) scriptName = cast(shader, CustomShader).fileName;
+			else throw "Missing name for shader script, please provide a scriptName, or use CustomShader";
 
+		script = Script.create(Paths.script('shaders/$scriptName'));
 		script.setParent(shader);
 		script.set("shader", shader);
 		script.set("registerParameter", shader.registerParameter);
@@ -69,15 +68,15 @@ class ScriptableShader extends FlxBasic implements IHScriptCustomBehaviour {
 		script.set("set_"+name, set);
 	}
 
-	public override function update(elapsed:Float) script.callOne("update", elapsed);
-	public override function draw() script.call("draw");
-	public function updateGL() script.call("updateGL");
+	public override function update(elapsed:Float) script.call("update", [elapsed]);
+	public override function draw() script.call("draw", []);
+	public function updateGL() script.call("updateGL", []);
 	public function processGLData(source:String, storageType:String) {
 		var event = EventManager.get(ShaderProcessEvent).recycle(source, storageType);
-		script.callOne("processGLData", event);
+		script.call("processGLData", [event]);
 		if(event.cancelled)
 			shader.__cancelNextProcessGLData = true;
-		script.callOne("processGLDataPost", event);
+		script.call("processGLDataPost", [event]);
 	}
 
 	public override function destroy() {

@@ -61,7 +61,7 @@ class GameOverSubstate extends MusicBeatSubstate
 		gameoverScript.load();
 
 		var event = EventManager.get(GameOverCreationEvent).recycle(x, y, characterName, player, gameOverSong, gameOverSongBPM, lossSFXName, retrySFX);
-		gameoverScript.callOne('create', event);
+		gameoverScript.call('create', [event]);
 
 		x = event.x;
 		y = event.y;
@@ -89,6 +89,9 @@ class GameOverSubstate extends MusicBeatSubstate
 		Conductor.changeBPM(gameOverSongBPM);
 		cancelConductorUpdate = true;
 
+		addTouchPad('NONE', 'A_B');
+		addTouchPadCamera();
+		
 		DiscordUtil.call("onGameOver", []);
 		gameoverScript.call("postCreate");
 	}
@@ -97,7 +100,7 @@ class GameOverSubstate extends MusicBeatSubstate
 	{
 		super.update(elapsed);
 
-		gameoverScript.callOne("update", elapsed);
+		gameoverScript.call("update", [elapsed]);
 
 		if (__cancelDefault)
 			return;
@@ -108,7 +111,7 @@ class GameOverSubstate extends MusicBeatSubstate
 		if (!isEnding && ((!lossSFX.playing) || (character.getAnimName() == "firstDeath" && character.isAnimFinished())) && (FlxG.sound.music == null || !FlxG.sound.music.playing))
 		{
 			var event = new CancellableEvent();
-			gameoverScript.callOne("deathStart", event);
+			gameoverScript.call("deathStart", [event]);
 
 			if (event.cancelled) return;
 
@@ -123,13 +126,13 @@ class GameOverSubstate extends MusicBeatSubstate
 	override function beatHit(curBeat:Int)
 	{
 		super.beatHit(curBeat);
-		gameoverScript.callOne("beatHit", curBeat);
+		gameoverScript.call("beatHit", [curBeat]);
 	}
 
 	override function stepHit(curStep:Int)
 	{
 		super.stepHit(curStep);
-		gameoverScript.callOne("stepHit", curStep);
+		gameoverScript.call("stepHit", [curStep]);
 	}
 
 	var isEnding:Bool = false;
@@ -141,7 +144,7 @@ class GameOverSubstate extends MusicBeatSubstate
 		isEnding = true;
 
 		var event = new CancellableEvent();
-		gameoverScript.callOne('onEnd', event);
+		gameoverScript.call('onEnd', [event]);
 
 		if (event.cancelled)
 			return;
@@ -176,7 +179,7 @@ class GameOverSubstate extends MusicBeatSubstate
 	function exit()
 	{
 		var event = new CancellableEvent();
-		gameoverScript.callOne('onReturnToMenu', event);
+		gameoverScript.call('onReturnToMenu', [event]);
 
 		if (event.cancelled)
 			return;
@@ -186,6 +189,7 @@ class GameOverSubstate extends MusicBeatSubstate
 			if (Charter.instance != null) Charter.instance.__clearStatics();
 
 			if (FlxG.sound.music != null) FlxG.sound.music.stop();
+			FlxG.sound.music = null;
 
 			FlxG.switchState(PlayState.isStoryMode ? new StoryMenuState() : new FreeplayState());
 		}
