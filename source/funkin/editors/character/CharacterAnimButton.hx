@@ -1,5 +1,8 @@
 package funkin.editors.character;
 
+// [web-exclude] 类型里用到被 web 排除的 flxanimate 符号类型；整个文件在 web 下排除。
+#if !web
+
 import flixel.text.FlxText.FlxTextFormat;
 import flixel.text.FlxText.FlxTextFormatMarkerPair;
 #if !web
@@ -49,3 +52,4 @@ class CharacterAnimButton extends UIButton {
 		}
 	}
 }
+#end
