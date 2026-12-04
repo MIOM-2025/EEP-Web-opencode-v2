@@ -1,5 +1,9 @@
-#if !web
 package funkin.backend;
+
+#if web
+/** web 空壳：原来覆盖 drawLimb 是给原生渲染做的修复；web 下沿用 flxanimate 原实现即可。 */
+class FlxAnimate extends flxanimate.FlxAnimate {}
+#else
 
 import flixel.graphics.frames.FlxFrame;
 import flixel.math.FlxAngle;
