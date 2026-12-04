@@ -11,9 +11,9 @@ import openfl.media.Sound;
 import openfl.media.SoundChannel;
 import openfl.media.SoundTransform;
 #if html5
-import js.html.HTMLVideoElement;
-import js.html.HTMLCanvasElement;
-import js.html.CanvasRenderingContext2D;
+// 原来 import 的 js.html.HTMLVideoElement / HTMLCanvasElement / CanvasRenderingContext2D
+// 在 Haxe 里不存在（正确的是 js.html.VideoElement / CanvasElement），
+// 而且这些字段本来就声明为 Dynamic、根本没用到这些类型，所以直接删掉。
 import js.Browser;
 #end
 
