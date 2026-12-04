@@ -26,16 +26,10 @@ jobs:
         uses: krdlab/setup-haxe@v2
         with: { haxe-version: "4.3.7" }
 
-      # lime 的 templates/bin/webify-linux64 是预编译二进制，链接 libffi.so.6；
-      # Ubuntu 24.04 只有 libffi.so.8，导致它一启动就崩，进而让 lime 的 UPDATE
-      # 步骤中断、hxml 不生成，最后报成「找不到模板」。这里补一个兼容软链。
-      - name: Fix webify libffi.so.6 (root cause)
+      - name: Fix webify libffi.so.6
         run: |
-          set -x
-          ls -la /usr/lib/x86_64-linux-gnu/libffi* || true
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libffi.so.8 /usr/lib/x86_64-linux-gnu/libffi.so.6
           sudo ldconfig
-          ls -la /usr/lib/x86_64-linux-gnu/libffi* || true
 
       - name: Install libraries from libs.xml
         continue-on-error: true
@@ -50,20 +44,32 @@ jobs:
           haxelib run lime config ANDROID_NDK_ROOT ""
           haxelib run lime config JAVA_HOME ""
 
-      - name: Verify webify runs
+      - name: Locate the warning source
+        if: always()
         run: |
-          set -x
-          W=.haxelib/lime/git/templates/bin/webify-linux64
-          ls -la "$W"
-          ldd "$W" | grep -i ffi || true
-          "$W" 2>&1 | head -3 || true
+          exec > >(tee locate.log) 2>&1
+          echo "===== A. 在 .haxelib 里搜警告原文 ====="
+          grep -rn "Could not find template" .haxelib/ 2>/dev/null | head -20
+          echo "===== B. 搜 template file ====="
+          grep -rn "template file" .haxelib/ --include=*.hx 2>/dev/null | head -20
+          echo "===== C. lime 的 include.xml 模板声明 ====="
+          grep -n "template" .haxelib/lime/git/include.xml 2>/dev/null | head
+          echo "===== D. openfl(cne) 的 include.xml 模板声明 ====="
+          grep -n "template" .haxelib/openfl/git/include.xml 2>/dev/null | head
+          echo "===== E. lime 的 include.xml 全文 ====="
+          cat .haxelib/lime/git/include.xml 2>/dev/null | head -60
+          echo "===== F. run.n 里的 template 字符串 ====="
+          for f in $(find .haxelib -name "run.n" 2>/dev/null | head -5); do echo "-- $f"; strings "$f" | grep -i template | head -5; done
+          echo "===== G. 各库 src 里所有含 template 的 warn/error ====="
+          grep -rn "template" .haxelib/lime/git/src/lime/tools/*.hx 2>/dev/null | grep -i "warn\|error\|println" | head -20
 
       - name: Patch missing openfl HTML5 hxml templates
         if: always()
+        continue-on-error: true
         run: |
           while IFS= read -r T; do
             mkdir -p "$T/html5/hxml"
-            cp -v .github/web-templates/html5/hxml/*.hxml "$T/html5/hxml/"
+            cp -v .github/web-templates/html5/hxml/*.hxml "$T/html5/hxml/" || true
           done < <(find .haxelib -type d -path "*assets/templates" 2>/dev/null)
 
       - name: Build HTML5
@@ -71,14 +77,8 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
-          haxelib run lime build html5 2>&1 | tee build.log
-
-      - name: Show output tree
-        if: always()
-        run: |
-          find export -maxdepth 4 -type d 2>/dev/null | head -40
-          ls -la export/release/html5/bin/ 2>/dev/null | head -30
-          du -sh export/release/html5/bin 2>/dev/null || true
+          set -o pipefail
+          haxelib run lime build html5 2>&1 | tee build.log || echo "BUILD_FAILED=$?"
 
       - name: Publish CI logs
         if: always()
@@ -90,14 +90,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -qm "ci log run ${GITHUB_RUN_NUMBER} build=${{ steps.build.outcome }}" || true
+          git commit -qm "ci log run ${GITHUB_RUN_NUMBER}" || true
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
-
-      - name: Deploy to gh-pages
-        if: steps.build.outcome == 'success'
-        uses: peaceiris/actions-gh-pages@v3
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: export/release/html5/bin
-          publish_branch: gh-pages
-          force_orphan: true
