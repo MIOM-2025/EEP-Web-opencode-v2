@@ -26,63 +26,58 @@ jobs:
         uses: krdlab/setup-haxe@v2
         with: { haxe-version: "4.3.7" }
 
+      # lime 的 templates/bin/webify-linux64 链接 libffi.so.6，
+      # Ubuntu 24.04 只有 libffi.so.8，不补软链它会崩。
       - name: Fix webify libffi.so.6
         run: |
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libffi.so.8 /usr/lib/x86_64-linux-gnu/libffi.so.6
           sudo ldconfig
 
       - name: Install libraries from libs.xml
-        continue-on-error: true
-        run: haxe -cp commandline -D analyzer-optimize --run Main setup -s 2>&1 | tee install.log
+        run: haxe -cp commandline -D analyzer-optimize --run Main setup -s
 
       - name: Setup Lime (non-interactive)
-        if: always()
-        continue-on-error: true
         run: |
           echo "y" | haxelib run lime setup
           haxelib run lime config ANDROID_SDK ""
           haxelib run lime config ANDROID_NDK_ROOT ""
           haxelib run lime config JAVA_HOME ""
 
-      - name: Experiment A - baseline build
-        id: expA
-        if: always()
+      - name: Build HTML5
+        id: build
         continue-on-error: true
         run: |
-          haxelib run lime build html5 -verbose 2>&1 | tee expA.log
-          echo "=== 警告统计 ===" | tee -a expA.log
-          grep -c "Could not find template" expA.log | tee -a expA.log || true
+          haxelib run lime build html5 2>&1 | tee build.log
 
-      - name: Experiment B - build with openfl+haxelib declaration
-        id: expB
+      - name: Show output
         if: always()
-        continue-on-error: true
         run: |
-          set -x
-          sed -n '125,155p' project.xml
-          cp project.xml project.xml.bak
-          python3 - <<'PYEOF'
-          import re
-          s = open('project.xml', encoding='utf-8').read()
-          if '<haxelib name="openfl"' not in s:
-              s = s.replace('\t<haxelib name="format" />', '\t<haxelib name="openfl" />\n\t<haxelib name="lime" />\n\t<haxelib name="format" />', 1)
-          open('project.xml', 'w', encoding='utf-8').write(s)
-          print('PATCHED')
-          PYEOF
-          grep -n "haxelib" project.xml | head -20
-          haxelib run lime build html5 -verbose 2>&1 | tee expB.log
-          echo "=== 警告统计 ===" | tee -a expB.log
-          grep -c "Could not find template" expB.log | tee -a expB.log || true
+          find export -maxdepth 4 -type d 2>/dev/null | head -30
+          ls -la export/release/html5/bin/ 2>/dev/null | head -30
+          du -sh export/release/html5/bin 2>/dev/null || true
 
-      - name: Publish CI logs
+      - name: Publish CI log
         if: always()
         run: |
           mkdir -p /tmp/ci-logs
-          cp -f *.log /tmp/ci-logs/ 2>/dev/null || true
+          cp -f build.log /tmp/ci-logs/ 2>/dev/null || true
           cd /tmp/ci-logs
           git init -q -b ci-logs
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -qm "ci log run ${GITHUB_RUN_NUMBER}" || true
+          git commit -qm "build log run ${GITHUB_RUN_NUMBER} outcome=${{ steps.build.outcome }}" || true
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
+
+      - name: Deploy to gh-pages
+        if: steps.build.outcome == 'success'
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: export/release/html5/bin
+          publish_branch: gh-pages
+          force_orphan: true
+
+      - name: Fail if build failed
+        if: steps.build.outcome != 'success'
+        run: exit 1
