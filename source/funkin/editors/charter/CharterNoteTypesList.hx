@@ -1,8 +1,5 @@
 package funkin.editors.charter;
 
-// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
-#if !web
-
 import flixel.math.FlxPoint;
 import haxe.io.Path;
 
@@ -135,4 +132,3 @@ class NoteTypeButton extends UIButton {
 		super.update(elapsed);
 	}
 }
-#end

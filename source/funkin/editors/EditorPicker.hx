@@ -1,8 +1,5 @@
 package funkin.editors;
 
-// [web-exclude] 编辑器选择器，引用被 web 排除的编辑器状态；整体排除。
-#if !web
-
 import flixel.effects.FlxFlicker;
 import flixel.math.FlxPoint;
 
@@ -86,9 +83,7 @@ class EditorPicker extends MusicBeatSubstate {
 		}
 		sprites[0].selected = true;
 
-		if (!controls.touchC) FlxG.mouse.getScreenPosition(subCam, oldMousePos);
-
-		addTouchPad('UP_DOWN', 'A_B');
+		FlxG.mouse.getScreenPosition(subCam, oldMousePos);
 	}
 
 	public override function update(elapsed:Float) {
@@ -103,14 +98,14 @@ class EditorPicker extends MusicBeatSubstate {
 		}
 		changeSelection(-FlxG.mouse.wheel + (controls.UP_P ? -1 : 0) + (controls.DOWN_P ? 1 : 0));
 
-		if (!controls.touchC) FlxG.mouse.getScreenPosition(subCam, curMousePos);
-		if (!controls.touchC && curMousePos.x != oldMousePos.x || curMousePos.y != oldMousePos.y) {
+		FlxG.mouse.getScreenPosition(subCam, curMousePos);
+		if (curMousePos.x != oldMousePos.x || curMousePos.y != oldMousePos.y) {
 			oldMousePos.set(curMousePos.x, curMousePos.y);
 			curSelected = -1;
 			changeSelection(Std.int(curMousePos.y / optionHeight)+1);
 		}
 
-		if (controls.ACCEPT || (FlxG.mouse.justReleased && !controls.touchC)) {
+		if (controls.ACCEPT || FlxG.mouse.justReleased) {
 			if(options[curSelected].onClick != null)
 				options[curSelected].onClick();
 			else if (options[curSelected].state != null) {
@@ -232,4 +227,3 @@ class EditorPickerOption extends FlxTypedSpriteGroup<FlxSprite> {
 		});
 	}
 }
-#end

@@ -1,8 +1,5 @@
 package funkin.editors.charter;
 
-// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
-#if !web
-
 import flixel.text.FlxText.FlxTextFormat;
 import flixel.text.FlxText.FlxTextFormatMarkerPair;
 import funkin.backend.chart.ChartData;
@@ -47,4 +44,3 @@ class VariationCreationScreen extends SongCreationScreen {
 		return super.formatMeta(meta);
 	}
 }
-#end
