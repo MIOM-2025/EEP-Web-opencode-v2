@@ -23,9 +23,11 @@ import js.Browser;
  */
 class FlxVideoSprite extends FlxSprite
 {
-	public var videoElement(null):Dynamic;
-	public var canvas(null):Dynamic;
-	public var context(null):Dynamic;
+	// 原写法 "public var x(null):Dynamic" 不是合法 Haxe property 语法，编译直接报 Unexpected )。
+	// 这里就是普通字段，代码里直接赋值。
+	public var videoElement:Dynamic;
+	public var canvas:Dynamic;
+	public var context:Dynamic;
 	
 	var _playing:Bool = false;
 	var _paused:Bool = true;
