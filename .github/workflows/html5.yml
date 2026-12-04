@@ -44,41 +44,45 @@ jobs:
           haxelib run lime config ANDROID_NDK_ROOT ""
           haxelib run lime config JAVA_HOME ""
 
-      - name: Locate the warning source
+      - name: Probe template resolution
         if: always()
         run: |
-          exec > >(tee locate.log) 2>&1
-          echo "===== A. 在 .haxelib 里搜警告原文 ====="
-          grep -rn "Could not find template" .haxelib/ 2>/dev/null | head -20
-          echo "===== B. 搜 template file ====="
-          grep -rn "template file" .haxelib/ --include=*.hx 2>/dev/null | head -20
-          echo "===== C. lime 的 include.xml 模板声明 ====="
-          grep -n "template" .haxelib/lime/git/include.xml 2>/dev/null | head
-          echo "===== D. openfl(cne) 的 include.xml 模板声明 ====="
-          grep -n "template" .haxelib/openfl/git/include.xml 2>/dev/null | head
-          echo "===== E. lime 的 include.xml 全文 ====="
-          cat .haxelib/lime/git/include.xml 2>/dev/null | head -60
-          echo "===== F. run.n 里的 template 字符串 ====="
-          for f in $(find .haxelib -name "run.n" 2>/dev/null | head -5); do echo "-- $f"; strings "$f" | grep -i template | head -5; done
-          echo "===== G. 各库 src 里所有含 template 的 warn/error ====="
-          grep -rn "template" .haxelib/lime/git/src/lime/tools/*.hx 2>/dev/null | grep -i "warn\|error\|println" | head -20
+          exec > >(tee probe.log) 2>&1
+          echo "===== haxelib config ====="
+          haxelib config
+          echo "HAXELIB_PATH=$HAXELIB_PATH"
+          echo "===== haxelib path lime / hxp ====="
+          haxelib path lime
+          haxelib path hxp
+          echo "===== 手工验证候选模板路径 ====="
+          for T in .haxelib/lime/git/templates .haxelib/openfl/git/assets/templates; do
+            echo "-- $T"
+            ls -d "$T/html5/hxml" "$T/html5/template" "$T/haxe" 2>&1
+          done
+          echo "===== lime haxelib.json 依赖 ====="
+          cat .haxelib/lime/git/haxelib.json 2>/dev/null | head -40
+          echo "===== 用 lime 的 API 打印 templatePaths ====="
+          cat > /tmp/Probe.hx <<'HEOF'
+import lime.tools.HXProject;
+class Probe {
+  static function main() {
+    try {
+      var project = HXProject.fromFile("project.xml");
+      Sys.println("TEMPLATE_PATHS=" + project.templatePaths);
+    } catch (e:Dynamic) {
+      Sys.println("PROBE_FAILED: " + Std.string(e));
+    }
+  }
+}
+HEOF
+          haxe -cp .haxelib/lime/git/src -cp .haxelib/hxp/1,3,2/src -cp /tmp --run Probe 2>&1 | tail -20
 
-      - name: Patch missing openfl HTML5 hxml templates
-        if: always()
-        continue-on-error: true
-        run: |
-          while IFS= read -r T; do
-            mkdir -p "$T/html5/hxml"
-            cp -v .github/web-templates/html5/hxml/*.hxml "$T/html5/hxml/" || true
-          done < <(find .haxelib -type d -path "*assets/templates" 2>/dev/null)
-
-      - name: Build HTML5
+      - name: Build HTML5 (verbose, full log)
         id: build
         if: always()
         continue-on-error: true
         run: |
-          set -o pipefail
-          haxelib run lime build html5 2>&1 | tee build.log || echo "BUILD_FAILED=$?"
+          haxelib run lime build html5 -verbose 2>&1 | tee build.log
 
       - name: Publish CI logs
         if: always()
