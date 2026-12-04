@@ -1,4 +1,4 @@
-name: Build HTML5 & Deploy to Pages
+name: HTML5 Build
 
 on:
   push:
@@ -7,17 +7,16 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
-  group: "pages"
+  group: html5-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -34,63 +33,86 @@ jobs:
         with:
           haxe-version: "4.3.7"
 
-      - name: Install system deps for lime
+      # 依赖一律按 libs.xml 来（其中 openfl 是 cne-openfl fork、lime 是 8.1.2 fork）。
+      - name: Install libraries from libs.xml
+        id: install
+        continue-on-error: true
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -qq python3-fonttools \
-            libsdl2-2.0-0 libopenal1 libvorbis0a libvorbisfile3 \
-            libgl1 libegl1 libx11-6 libxext6 libxrandr2 libxi6 libxcursor1 \
-            libxinerama1 libxxf86vm1
+          set -o pipefail
+          haxe -cp commandline -D analyzer-optimize --run Main setup -s 2>&1 | tee install.log
 
-      - name: Install libraries (匹配成功仓库：使用 lime 8.1.2 git fork + rebuild 生成模板)
+      - name: Rebuild lime (HTML5 templates)
+        if: always()
+        continue-on-error: true
         run: |
-          # 标准库
-          haxelib install hxcpp
-          haxelib install openfl
-          
-          # lime 8.1.2 git fork (per libs.xml 和成功仓库)
-          haxelib git lime https://github.com/QQQEB159/lime-8.1.2
-          
-          # 仅 flixel 生态用 CNE forks
-          haxelib git flixel https://github.com/CodenameCrew/cne-flixel 38c0f548e678714b2885f710c2b4454fa2ce7058
-          haxelib git flixel-addons https://github.com/CodenameCrew/cne-flixel-addons f540d575bd78438996d18168290d981538fea510
-          haxelib git flxanimate https://github.com/CodenameCrew/cne-flxanimate 83663e8a2520cc1505ae4c2de7c5d330c8ae628a
-          haxelib git hscript-improved https://github.com/CodenameCrew/hscript-improved f9b5ce71b4b1976e824b44a946cb300041839d36
-          haxelib install format
-          haxelib install markdown
-          haxelib git funkin-modchart https://github.com/TheoDevelops/FunkinModchart f30676579d8de7ccac7d12e13b664e8b2c42c6bf
-
-      - name: Rebuild lime (生成 HTML5 模板、ndlls)
-        run: haxelib run lime rebuild html5
+          set -o pipefail
+          haxelib run lime rebuild html5 2>&1 | tee rebuild.log
 
       - name: Setup Lime (non-interactive)
+        if: always()
+        continue-on-error: true
         run: |
           echo "y" | haxelib run lime setup
           haxelib run lime config ANDROID_SDK ""
           haxelib run lime config ANDROID_NDK_ROOT ""
           haxelib run lime config JAVA_HOME ""
 
-      - name: Build HTML5 (完全对齐成功仓库：直接 build html5)
-        run: haxelib run lime build html5 -release -final
-
-      - name: Prepare Pages artifact (copy to docs/)
+      - name: Diagnostics
+        if: always()
         run: |
-          mkdir -p docs
-          cp -r export/html5/* docs/
-          ls -la docs/
+          {
+            echo "===== haxelib list ====="; haxelib list
+            echo; echo "===== lime version ====="; haxelib run lime --version || true
+            echo; echo "===== lime path ====="; haxelib path lime || true
+            echo; echo "===== lime templates ====="
+            LDIR=$(haxelib path lime 2>/dev/null | head -1)
+            ls -la "$LDIR/templates" 2>/dev/null || true
+            echo; echo "===== html5 template dir ====="
+            ls -la "$LDIR/templates/html5" 2>/dev/null || true
+            echo; echo "===== project file ====="
+            test -f project.xml && echo "project.xml OK"
+          } 2>&1 | tee diag.log
 
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Build HTML5 (exact original command)
+        id: build
+        if: always()
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          haxelib run lime build html5 -release -final 2>&1 | tee build.log
+
+      - name: Build HTML5 (no flags, for comparison)
+        id: build2
+        if: always()
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          haxelib run lime build html5 2>&1 | tee build-noflags.log
+
+      - name: Show output tree
+        if: always()
+        run: |
+          find export -maxdepth 4 -type d 2>/dev/null | head -40
+          du -sh export/* 2>/dev/null || true
+
+      - name: Publish CI logs to ci-logs branch
+        if: always()
+        run: |
+          mkdir -p /tmp/ci-logs
+          cp -f install.log rebuild.log diag.log build.log build-noflags.log /tmp/ci-logs/ 2>/dev/null || true
+          cd /tmp/ci-logs
+          git init -q -b ci-logs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "ci log run ${GITHUB_RUN_NUMBER} install=${{ steps.install.outcome }} build=${{ steps.build.outcome }} build2=${{ steps.build2.outcome }}" || true
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
+
+      - name: Deploy to gh-pages
+        if: steps.build.outcome == 'success' || steps.build2.outcome == 'success'
+        uses: peaceiris/actions-gh-pages@v3
         with:
-          path: docs
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: export/release/html5/bin
+          publish_branch: gh-pages
+          force_orphan: true
