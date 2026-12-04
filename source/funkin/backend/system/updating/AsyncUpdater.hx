@@ -9,9 +9,11 @@ import openfl.events.ProgressEvent;
 import openfl.net.URLLoader;
 import openfl.net.URLRequest;
 import openfl.utils.ByteArray;
+#if sys
 import sys.FileSystem;
 import sys.io.File;
 import sys.io.FileOutput;
+#end
 
 class AsyncUpdater {
 	// NON ASYNC STUFF

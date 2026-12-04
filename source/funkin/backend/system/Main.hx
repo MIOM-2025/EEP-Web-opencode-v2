@@ -24,8 +24,10 @@ import openfl.Lib;
 import openfl.display.Sprite;
 import openfl.text.TextFormat;
 import openfl.utils.AssetLibrary;
+#if sys
 import sys.FileSystem;
 import sys.io.File;
+#end
 #if android
 import extension.androidtools.content.Context;
 import extension.androidtools.os.Build;
