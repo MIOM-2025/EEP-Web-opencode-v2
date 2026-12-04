@@ -46,51 +46,40 @@ jobs:
           haxelib run lime config ANDROID_NDK_ROOT ""
           haxelib run lime config JAVA_HOME ""
 
-      - name: Diagnose lime layout
+      # cne-openfl 的 assets/templates/html5/ 缺了整个 hxml/ 目录，
+      # 导致 lime 拷不到 release.hxml，构建最后一步必死。这里把它补齐。
+      - name: Patch missing openfl HTML5 hxml templates
         if: always()
         run: |
-          {
-            echo "=== haxelib list ==="; haxelib list
-            echo; echo "=== haxelib path lime ==="; haxelib path lime
-            echo; echo "=== .haxelib/lime/git 顶层 ==="; ls -la .haxelib/lime/git/ 2>&1 | head -40
-            echo; echo "=== 找到的 templates 目录 ==="; find .haxelib -maxdepth 6 -type d -name templates 2>/dev/null
-            echo; echo "=== html5 模板 ==="; find .haxelib -maxdepth 9 -path '*templates/html5*' 2>/dev/null | head -20
-            echo; echo "=== run.n ==="; ls -la .haxelib/lime/git/run.n 2>&1
-          } 2>&1 | tee layout.log
+          set -x
+          FOUND=0
+          while IFS= read -r T; do
+            mkdir -p "$T/html5/hxml"
+            cp -v .github/web-templates/html5/hxml/*.hxml "$T/html5/hxml/"
+            FOUND=1
+          done < <(find .haxelib/openfl -type d -path '*assets/templates' 2>/dev/null)
+          if [ "$FOUND" = "0" ]; then
+            echo "!! 没找到 openfl 的 assets/templates，下面是 openfl 目录结构："
+            find .haxelib/openfl -maxdepth 5 -type d 2>/dev/null | head -40
+          fi
+          echo "--- 补齐后 ---"
+          find .haxelib/openfl -path '*templates/html5*' 2>/dev/null | head -20
 
-      - name: Attempt 1 - fork lime, plain build (no rebuild step)
-        id: a1
+      - name: Build HTML5
+        id: build
         if: always()
         continue-on-error: true
         run: |
           set -o pipefail
-          haxelib run lime build html5 2>&1 | tee attempt1.log
-
-      - name: Attempt 2 - fork lime, verbose
-        id: a2
-        if: always()
-        continue-on-error: true
-        run: |
-          set -o pipefail
-          haxelib run lime build html5 -verbose 2>&1 | tee attempt2.log
-
-      - name: Attempt 3 - official lime 8.1.2
-        id: a3
-        if: always()
-        continue-on-error: true
-        run: |
-          set -o pipefail
-          haxelib install lime 8.1.2 --quiet 2>&1 | tail -5 | tee install-lime-official.log
-          haxelib set lime 8.1.2 2>&1 | tee -a install-lime-official.log || true
-          echo "--- 切换后 haxelib path lime ---" | tee -a install-lime-official.log
-          haxelib path lime 2>&1 | tee -a install-lime-official.log
-          haxelib run lime build html5 2>&1 | tee attempt3.log
+          haxelib run lime build html5 2>&1 | tee build.log
 
       - name: Show output tree
         if: always()
         run: |
           find export -maxdepth 4 -type d 2>/dev/null | head -40
-          du -sh export/* 2>/dev/null || true
+          echo "--- bin 里的文件 ---"
+          ls -la export/release/html5/bin/ 2>/dev/null | head -30
+          du -sh export/release/html5/bin 2>/dev/null || true
 
       - name: Publish CI logs to ci-logs branch
         if: always()
@@ -102,11 +91,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -qm "ci log run ${GITHUB_RUN_NUMBER} a1=${{ steps.a1.outcome }} a2=${{ steps.a2.outcome }} a3=${{ steps.a3.outcome }}" || true
+          git commit -qm "ci log run ${GITHUB_RUN_NUMBER} build=${{ steps.build.outcome }}" || true
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
 
       - name: Deploy to gh-pages
-        if: steps.a1.outcome == 'success' || steps.a3.outcome == 'success'
+        if: steps.build.outcome == 'success'
         uses: peaceiris/actions-gh-pages@v3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
