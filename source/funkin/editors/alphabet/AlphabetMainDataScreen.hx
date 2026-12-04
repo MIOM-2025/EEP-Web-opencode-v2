@@ -1,5 +1,8 @@
 package funkin.editors.alphabet;
 
+// [web-exclude] 字母编辑器，web 构建下整体排除。
+#if !web
+
 import flixel.math.FlxRect;
 import funkin.editors.alphabet.AlphabetEditor;
 import funkin.menus.ui.Alphabet;
@@ -215,3 +218,4 @@ UPPERLETTER and LOWERLETTTER can be used in any backup prefix.";
 		tape.defaults[index] = newData;
 	}
 }
+#end

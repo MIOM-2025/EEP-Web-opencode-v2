@@ -12,6 +12,8 @@ class HTML5AudioSource
 	private var id:Int;
 	private var length:Null<Float>;
 	private var loops:Int;
+	// v2 加的 getLoopTime/setLoopTime 用了这个字段，但没声明
+	private var loopTime:Float = 0;
 	private var parent:AudioSource;
 	private var playing:Bool;
 	private var position:Vector4;

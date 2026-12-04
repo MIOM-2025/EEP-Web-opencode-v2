@@ -161,6 +161,30 @@ class ModsFolder {
 		onModSwitch.dispatch(modName);
 	}
 
+
+	/**
+	 * 已加载的 mod 库。
+	 *
+	 * 注意：原版靠 LIB_ 机制维护这个列表，v2 重写 ModsFolder 时把这套逻辑弄丢了，
+	 * 但 MusicBeatState / MusicBeatSubstate / GlobalScript / TranslationUtil /
+	 * CreditsMain / OptionsMenu 都还在调用，所以在这里补回来。
+	 * web 构建下 MOD_SUPPORT 是关闭的，列表为空即可。
+	 */
+	public static var loadedModLibs:Array<ModsFolderLibrary> = [];
+
+	public static function getLoadedMods():Array<String>
+	{
+		var out:Array<String> = [];
+		for (lib in loadedModLibs)
+			if (lib.modName != null && !out.contains(lib.modName)) out.push(lib.modName);
+		return out;
+	}
+
+	public static function getLoadedModsLibs(includeDefault:Bool = false):Array<ModsFolderLibrary>
+	{
+		return loadedModLibs;
+	}
+
 	/**
 	 * Gets the current mod folder path.
 	 */

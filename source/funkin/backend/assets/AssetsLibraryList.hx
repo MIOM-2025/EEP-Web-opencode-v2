@@ -41,8 +41,8 @@ class AssetsLibraryList extends AssetLibrary {
 		return getCleanLibrary;
 	}
 
-	public var onChange(get, never):FlxTypedSignal<String->Void>;
-	public function get_onChange():FlxTypedSignal<String->Void> {
+	public var onListChange(get, never):FlxTypedSignal<String->Void>;
+	public function get_onListChange():FlxTypedSignal<String->Void> {
 		return _onChange;
 	}
 
@@ -64,7 +64,7 @@ class AssetsLibraryList extends AssetLibrary {
 		if (libraries == null) libraries = [];
 		if (!libraries.remove(library))
 			libraries.push(library);
-		onChange.dispatch(library.name);
+		onListChange.dispatch(library.name);
 	}
 
 	/**
@@ -73,7 +73,7 @@ class AssetsLibraryList extends AssetLibrary {
 	public function removeLibrary(library:AssetLibrary)
 	{
 		libraries.remove(library);
-		onChange.dispatch(library.name);
+		onListChange.dispatch(library.name);
 	}
 
 	/**
@@ -134,7 +134,7 @@ class AssetsLibraryList extends AssetLibrary {
 	}
 	
 	function onLibraryChange(name:String) {
-		onChange.dispatch(name);
+		onListChange.dispatch(name);
 	}
 
 	/**
