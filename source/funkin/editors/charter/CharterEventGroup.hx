@@ -1,5 +1,8 @@
 package funkin.editors.charter;
 
+// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
+#if !web
+
 import flixel.util.FlxSort;
 import funkin.editors.charter.CharterBackdropGroup.EventBackdrop;
 
@@ -59,3 +62,4 @@ class CharterEventGroup extends FlxTypedGroup<CharterEvent> {
 	public dynamic function sortEventsFilter(i:Int, e1:CharterEvent, e2:CharterEvent)
 		return FlxSort.byValues(FlxSort.ASCENDING, e1.step, e2.step);
 }
+#end

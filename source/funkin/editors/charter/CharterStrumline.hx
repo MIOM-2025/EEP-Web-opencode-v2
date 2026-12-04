@@ -1,5 +1,8 @@
 package funkin.editors.charter;
 
+// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
+#if !web
+
 import flixel.group.FlxSpriteGroup;
 import flixel.sound.FlxSound;
 import funkin.backend.chart.ChartData.ChartStrumLine;
@@ -220,3 +223,4 @@ class CharterStrumlineOptions extends UITopMenuButton {
 		point.put();
 	}
 }
+#end

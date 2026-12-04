@@ -1,6 +1,9 @@
 
 package funkin.editors.character;
 
+// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
+#if !web
+
 import funkin.backend.FlxAnimate;
 import haxe.io.Path;
 import funkin.editors.character.CharacterInfoScreen.CharacterExtraInfo;
@@ -280,3 +283,4 @@ class CharacterPropertiesWindow extends UISliceSprite {
 		super.draw();
 	}
 }
+#end

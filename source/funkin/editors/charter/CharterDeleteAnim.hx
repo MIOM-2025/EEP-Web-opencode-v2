@@ -1,5 +1,8 @@
 package funkin.editors.charter;
 
+// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
+#if !web
+
 class CharterDeleteAnim extends CharterNote {
 	public var garbageIcon:FlxSprite;
 	public var garbageCircle:FlxSprite;
@@ -89,3 +92,4 @@ class CharterDeleteAnim extends CharterNote {
 		__mousePos.put();
 	}
 }
+#end

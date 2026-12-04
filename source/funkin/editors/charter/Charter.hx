@@ -1,4 +1,32 @@
 package funkin.editors.charter;
+
+#if web
+/**
+ * web 空壳：谱面编辑器在 HTML5 上不可用（依赖 sys 同步文件 API）。
+ * 但游戏核心代码（Conductor / PlayState / PauseSubState / GameOverSubstate）
+ * 会读取它的静态状态，所以保留一个类型正确的空壳，保证 web 构建能过。
+ * web 上 chartingMode 恒为 false，这些成员不会被真正使用。
+ */
+class Charter extends funkin.editors.ui.UIState
+{
+	public static var instance:Charter = null;
+	public static var undos:CharterUndos = { unsaved: false };
+	public static var startHere:Bool = false;
+	public static var startTime:Float = 0;
+
+	public var leftEventsGroup:Dynamic = null;
+	public var rightEventsGroup:Dynamic = null;
+
+	public static function saveEverything(?unused:Bool = false):Void {}
+	public function __clearStatics():Void {}
+	public function new(?a:Dynamic, ?b:Dynamic, ?c:Dynamic, ?d:Dynamic) {}
+}
+
+typedef CharterUndos = { var unsaved:Bool; }
+
+#else
+
+
 // ! FUCK YOU CHUF (your biggest fan -lunar) <3
 
 // import flixel.FlxLayer;
@@ -2522,3 +2550,4 @@ typedef PlaytestInfo = {
 	var mutedVocals:Array<Bool>;
 	var waveforms:Array<Int>;
 }
+#end

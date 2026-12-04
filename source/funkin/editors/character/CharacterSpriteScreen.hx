@@ -1,5 +1,8 @@
 package funkin.editors.character;
 
+// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
+#if !web
+
 import haxe.io.Bytes;
 import flixel.util.typeLimit.OneOfTwo;
 import flixel.text.FlxText.FlxTextFormat;
@@ -95,3 +98,4 @@ class CharacterSpriteScreen extends UISubstateWindow {
 		CoolUtil.safeSaveFile('./.temp/__redo__${Type.getClassName(Type.getClass(FlxG.state))}__${idCounter}.cneisd', UIImageExplorer.serializeSaveDataGlobal(imageExplorer.getSaveData()));
 	}
 }
+#end

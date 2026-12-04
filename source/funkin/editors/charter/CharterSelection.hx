@@ -1,5 +1,16 @@
 package funkin.editors.charter;
 
+#if web
+/** web 空壳：谱面选择菜单在 HTML5 上不可用。PlayState 只把它当 Class<EditorTreeMenu> 交给 SaveWarning。 */
+class CharterSelection extends funkin.editors.EditorTreeMenu
+{
+	public function new() {}
+}
+
+#else
+
+
+
 import flixel.util.FlxColor;
 import funkin.backend.chart.Chart;
 import funkin.backend.chart.ChartData;
@@ -155,3 +166,4 @@ class CharterSelectionScreen extends EditorTreeMenuScreen {
 	}
 	#end
 }
+#end

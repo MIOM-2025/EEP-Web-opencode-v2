@@ -1,5 +1,8 @@
 package funkin.editors.character;
 
+// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
+#if !web
+
 import haxe.xml.Printer;
 import funkin.game.Character;
 import funkin.editors.ui.UIImageExplorer.ImageSaveData;
@@ -83,3 +86,4 @@ class CharacterSelectionScreen extends EditorTreeMenuScreen {
 		insert(1, option);
 	}
 }
+#end

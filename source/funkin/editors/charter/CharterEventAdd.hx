@@ -1,5 +1,8 @@
 package funkin.editors.charter;
 
+// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
+#if !web
+
 class CharterEventAdd extends UISliceSprite {
 	var text:UIText;
 	public var sprAlpha:Float = 0;
@@ -76,3 +79,4 @@ class CharterEventAdd extends UISliceSprite {
 		x = global ? Charter.instance.strumLines.members[Charter.instance.strumLines.members.length-1].x + (40*Charter.instance.strumLines.members[Charter.instance.strumLines.members.length-1].keyCount) : -(bWidth);
 	}
 }
+#end

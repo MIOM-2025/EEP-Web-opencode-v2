@@ -1,5 +1,17 @@
 package funkin.editors.character;
 
+#if web
+/** web 空壳：角色编辑器在 HTML5 上不可用。Stage 只对它做 Std.isOfType 判断，保留类型即可。 */
+class CharacterEditor extends funkin.editors.ui.UIState
+{
+	public static var instance:CharacterEditor = null;
+	public function new(?a:Dynamic, ?b:Dynamic, ?c:Dynamic) {}
+}
+
+#else
+
+
+
 import funkin.editors.character.CharacterInfoScreen.CharacterExtraInfo;
 import funkin.editors.extra.AxisGizmo;
 import flixel.math.FlxRect;
@@ -939,3 +951,4 @@ enum CharacterEditorChange {
 
 	CCharClearOffsets(oldOffsets:Map<String, FlxPoint>);
 }
+#end
