@@ -26,6 +26,17 @@ jobs:
         uses: krdlab/setup-haxe@v2
         with: { haxe-version: "4.3.7" }
 
+      # lime 的 templates/bin/webify-linux64 是预编译二进制，链接 libffi.so.6；
+      # Ubuntu 24.04 只有 libffi.so.8，导致它一启动就崩，进而让 lime 的 UPDATE
+      # 步骤中断、hxml 不生成，最后报成「找不到模板」。这里补一个兼容软链。
+      - name: Fix webify libffi.so.6 (root cause)
+        run: |
+          set -x
+          ls -la /usr/lib/x86_64-linux-gnu/libffi* || true
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libffi.so.8 /usr/lib/x86_64-linux-gnu/libffi.so.6
+          sudo ldconfig
+          ls -la /usr/lib/x86_64-linux-gnu/libffi* || true
+
       - name: Install libraries from libs.xml
         continue-on-error: true
         run: haxe -cp commandline -D analyzer-optimize --run Main setup -s 2>&1 | tee install.log
@@ -39,43 +50,35 @@ jobs:
           haxelib run lime config ANDROID_NDK_ROOT ""
           haxelib run lime config JAVA_HOME ""
 
-      - name: Diagnose + patch + build (verbose)
-        id: build
-        if: always()
-        continue-on-error: true
+      - name: Verify webify runs
         run: |
-          exec > >(tee build.log) 2>&1
           set -x
-          echo "===== A. haxelib path lime ====="
-          haxelib path lime
-          echo "===== B. 全盘所有 release.hxml 副本 ====="
-          find / -name "release.hxml" -not -path "*/proc/*" 2>/dev/null | head -30
-          echo "===== C. 全盘所有 html5/hxml 目录 ====="
-          find / -type d -path "*html5/hxml*" -not -path "*/proc/*" 2>/dev/null | head -30
-          echo "===== D. 全盘 templates 目录（含 html5） ====="
-          find / -type d -name templates -not -path "*/proc/*" 2>/dev/null | head -30
-          echo "===== E. openfl 安装位置 ====="
-          find .haxelib/openfl -maxdepth 4 -type d 2>/dev/null | head -20
-          echo "===== F. 把模板塞进所有 openfl assets/templates ====="
+          W=.haxelib/lime/git/templates/bin/webify-linux64
+          ls -la "$W"
+          ldd "$W" | grep -i ffi || true
+          "$W" 2>&1 | head -3 || true
+
+      - name: Patch missing openfl HTML5 hxml templates
+        if: always()
+        run: |
           while IFS= read -r T; do
             mkdir -p "$T/html5/hxml"
             cp -v .github/web-templates/html5/hxml/*.hxml "$T/html5/hxml/"
           done < <(find .haxelib -type d -path "*assets/templates" 2>/dev/null)
-          while IFS= read -r T; do
-            mkdir -p "$T/html5/hxml"
-            cp -v .github/web-templates/html5/hxml/*.hxml "$T/html5/hxml/"
-          done < <(find .haxelib -type d -path "*/lime/git/templates" 2>/dev/null)
-          echo "===== G. 补完后确认 ====="
-          find .haxelib -path "*html5/hxml*" 2>/dev/null | head -20
-          echo "===== H. 构建（verbose） ====="
-          haxelib run lime build html5 -verbose
-          echo "===== BUILD_EXIT=$? ====="
+
+      - name: Build HTML5
+        id: build
+        if: always()
+        continue-on-error: true
+        run: |
+          haxelib run lime build html5 2>&1 | tee build.log
 
       - name: Show output tree
         if: always()
         run: |
           find export -maxdepth 4 -type d 2>/dev/null | head -40
           ls -la export/release/html5/bin/ 2>/dev/null | head -30
+          du -sh export/release/html5/bin 2>/dev/null || true
 
       - name: Publish CI logs
         if: always()
