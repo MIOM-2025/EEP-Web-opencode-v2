@@ -46,36 +46,27 @@ jobs:
 
       - name: Probe template resolution
         if: always()
+        continue-on-error: true
         run: |
-          exec > >(tee probe.log) 2>&1
-          echo "===== haxelib config ====="
-          haxelib config
-          echo "HAXELIB_PATH=$HAXELIB_PATH"
-          echo "===== haxelib path lime / hxp ====="
-          haxelib path lime
-          haxelib path hxp
-          echo "===== 手工验证候选模板路径 ====="
-          for T in .haxelib/lime/git/templates .haxelib/openfl/git/assets/templates; do
-            echo "-- $T"
-            ls -d "$T/html5/hxml" "$T/html5/template" "$T/haxe" 2>&1
-          done
-          echo "===== lime haxelib.json 依赖 ====="
-          cat .haxelib/lime/git/haxelib.json 2>/dev/null | head -40
-          echo "===== 用 lime 的 API 打印 templatePaths ====="
-          cat > /tmp/Probe.hx <<'HEOF'
-import lime.tools.HXProject;
-class Probe {
-  static function main() {
-    try {
-      var project = HXProject.fromFile("project.xml");
-      Sys.println("TEMPLATE_PATHS=" + project.templatePaths);
-    } catch (e:Dynamic) {
-      Sys.println("PROBE_FAILED: " + Std.string(e));
-    }
-  }
-}
-HEOF
-          haxe -cp .haxelib/lime/git/src -cp .haxelib/hxp/1,3,2/src -cp /tmp --run Probe 2>&1 | tail -20
+          {
+            echo "===== haxelib config ====="
+            haxelib config
+            echo "HAXELIB_PATH=$HAXELIB_PATH"
+            echo "===== haxelib path lime ====="
+            haxelib path lime
+            echo "===== haxelib path hxp ====="
+            haxelib path hxp
+            echo "===== 候选模板路径是否存在 ====="
+            for T in .haxelib/lime/git/templates .haxelib/openfl/git/assets/templates; do
+              echo "-- $T"
+              ls -d "$T/html5/hxml" "$T/html5/template" "$T/haxe" 2>&1 || true
+            done
+            echo "===== lime haxelib.json ====="
+            head -40 .haxelib/lime/git/haxelib.json 2>/dev/null
+            echo "===== 打印 templatePaths ====="
+            printf '%s\n' 'import lime.tools.HXProject;' 'class Probe {' '  static function main() {' '    try {' '      var project = HXProject.fromFile("project.xml");' '      Sys.println("TEMPLATE_PATHS=" + project.templatePaths);' '    } catch (e:Dynamic) {' '      Sys.println("PROBE_FAILED " + Std.string(e));' '    }' '  }' '}' > /tmp/Probe.hx
+            haxe -cp .haxelib/lime/git/src -cp .haxelib/hxp/1,3,2/src -cp /tmp --run Probe 2>&1 | tail -25
+          } 2>&1 | tee probe.log
 
       - name: Build HTML5 (verbose, full log)
         id: build
