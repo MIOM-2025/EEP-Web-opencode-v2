@@ -31,8 +31,23 @@ class AsyncUpdater {
 	}
 	#end
 
-	public static var executableName:String = UpdateUtil.getNameOfExecutable();
-	public static var executableGitHubName:String = UpdateUtil.getNameOfUpdateExecutable();
+
+	#if windows
+	public static var executableGitHubName:String = "update-windows.exe";
+	public static var executableName:String = "CodenameEngine.exe";
+	#end
+	#if linux
+	public static var executableGitHubName:String = "update-linux";
+	public static var executableName:String = "CodenameEngine";
+	#end
+	#if mac
+	public static var executableGitHubName:String = "update-mac";
+	public static var executableName:String = "CodenameEngine";
+	#end
+	#if (mobile && !html5)
+	public static var executableGitHubName:String = "";
+	public static var executableName:String = "";
+	#end
 
 	public var releases:Array<GitHubRelease>;
 	public var progress:UpdaterProgress = new UpdaterProgress();

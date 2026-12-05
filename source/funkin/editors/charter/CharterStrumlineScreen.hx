@@ -1,6 +1,6 @@
 package funkin.editors.charter;
 
-// [web-exclude] 编辑器依赖 sys 同步文件 API / 引用被排除的编辑器类；web 构建整体排除。
+// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
 #if !web
 
 import funkin.game.StrumLine;
@@ -36,8 +36,6 @@ class CharterStrumlineScreen extends UISubstateWindow {
 
 	public var strumLineCam:HudCamera;
 	public var previewStrumLine:CharterPreviewStrumLine;
-	public var previewBorder:Array<FlxSprite> = [];
-	private final borderGap:Int = 5;
 
 	private var onSave:ChartStrumLine -> Void = null;
 
@@ -76,8 +74,8 @@ class CharterStrumlineScreen extends UISubstateWindow {
 		var title:UIText;
 		add(title = new UIText(windowSpr.x + 20, windowSpr.y + 30 + 16, 0, TU.translate("charterStrumlineScreen.title" + (creatingStrumLine ? "-creating" : "-editing")), 28));
 
-		var charFileList = Character.getList(true, false, null, true);
-		if (charFileList.length == 0) charFileList = Character.getList(false, false, null, true);
+		var charFileList = Character.getList(true);
+		if (charFileList.length == 0) charFileList = Character.getList(false);
 
 		charactersList = new UIButtonList<CharacterButton>(15, title.y + title.height + 36, 250, 269, null, FlxPoint.get(250, 54), null, 0);
 		charactersList.addButton.callback = () -> charactersList.add(new CharacterButton(0, 0, TU.translate("charterStrumLine.newChar"), charFileList, charactersList));
@@ -181,30 +179,20 @@ class CharterStrumlineScreen extends UISubstateWindow {
 		addLabelOn(vocalsSuffixDropDown, TU.translate("charterStrumLine.vocalSuffix"));
 
 		keyCountStepper = new UINumericStepper(stagePositionDropdown.x, vocalsSuffixDropDown.y, strumLine.keyCount != null ? strumLine.keyCount : 4, 1, 0, 1, 1000, 84);
-		add(keyCountStepper);
-		addLabelOn(keyCountStepper, TU.translate("charterStrumLine.keyCount"));
+		// if (Flags.CHARTER_ADVANCED_SETTINGS) {
+			add(keyCountStepper);
+			addLabelOn(keyCountStepper, TU.translate("charterStrumLine.keyCount"));
+		// }
 
 		strumLineCam = new HudCamera();
 		strumLineCam.downscroll = Options.downscroll;
 		strumLineCam.bgColor = 0;
 		strumLineCam.alpha = 0;
 		FlxG.cameras.add(strumLineCam, false);
-		updateStrumlineCam(FlxG.width, FlxG.height);
-
 		previewStrumLine = new CharterPreviewStrumLine(0, 0, 0, 1, 4, 0);
 		previewStrumLine.camera = strumLineCam;
 		add(previewStrumLine);
 		FlxTween.tween(strumLineCam, {alpha: 1}, 0.25, {ease: FlxEase.cubeOut});
-
-		//preview border
-		previewBorder.push(new FlxSprite(-borderGap, -borderGap).makeSolid(FlxG.initialWidth + (borderGap*2), borderGap, 0x88FFFFFF));
-		previewBorder.push(new FlxSprite(-borderGap, 0).makeSolid(borderGap, FlxG.initialHeight, 0x88FFFFFF));
-		previewBorder.push(new FlxSprite(FlxG.initialWidth, 0).makeSolid(borderGap, FlxG.initialHeight, 0x88FFFFFF));
-		previewBorder.push(new FlxSprite(-borderGap, FlxG.initialHeight).makeSolid(FlxG.initialWidth + (borderGap*2), borderGap, 0x88FFFFFF));
-		for (border in previewBorder) {
-			border.camera = strumLineCam;
-			add(border);
-		}
 	}
 
 	function saveStrumline() {
@@ -237,7 +225,7 @@ class CharterStrumlineScreen extends UISubstateWindow {
 
 		previewStrumLine.visible = visibleCheckbox.checked;
 
-		var xOffset:Float = StrumLine.calculateStartingXPosFromInitialWidth(hudXStepper.value, hudScaleStepper.value, hudSpacingStepper.value, Std.int(keyCountStepper.value));
+		var xOffset:Float = StrumLine.calculateStartingXPos(hudXStepper.value, hudScaleStepper.value, hudSpacingStepper.value, Std.int(keyCountStepper.value));
 		previewStrumLine.updatePos(xOffset, hudYStepper.value, hudScaleStepper.value, hudSpacingStepper.value, Std.int(keyCountStepper.value), scrollSpeed);
 
 		super.update(elapsed);
@@ -247,26 +235,6 @@ class CharterStrumlineScreen extends UISubstateWindow {
 		super.destroy();
 		FlxTween.cancelTweensOf(strumLineCam);
 		FlxG.cameras.remove(strumLineCam);
-	}
-
-	public override function onResize(width:Int, height:Int) {
-		super.onResize(width, height);
-		if (!UIState.resolutionAware) return;
-
-		if ((width < FlxG.initialWidth || height < FlxG.initialHeight) && !Options.bypassEditorsResize) {
-			width = FlxG.initialWidth; height = FlxG.initialHeight;
-		}
-
-		updateStrumlineCam(width, height);
-	}
-
-	private function updateStrumlineCam(windowWidth:Int, windowHeight:Int) {
-		strumLineCam.width = FlxG.initialWidth + (borderGap*2);
-		strumLineCam.height = FlxG.initialHeight + (borderGap*2);
-		strumLineCam.x = (windowWidth/2) - (strumLineCam.width/2);
-		strumLineCam.y = (windowHeight/2) - (strumLineCam.height/2);
-		strumLineCam.scroll.x = -borderGap;
-		strumLineCam.scroll.y = -borderGap;
 	}
 }
 

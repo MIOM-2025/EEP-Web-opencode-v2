@@ -1,8 +1,5 @@
 package funkin.editors.stage.elements;
 
-// [web-exclude] 编辑器依赖 sys 同步文件 API / 引用被排除的编辑器类；web 构建整体排除。
-#if !web
-
 import funkin.editors.stage.StageEditor.StageXMLEditScreen;
 import funkin.editors.stage.elements.StageElementButton;
 import funkin.editors.ui.UISoftcodedWindow;
@@ -33,64 +30,6 @@ class StageSpriteButton extends StageElementButton {
 
 	public override function getSprite():FunkinSprite {
 		return sprite;
-	}
-
-	override public function getDefaults():Map<String, Dynamic> {
-		return [
-			"scale" => 1,
-			"scroll" => 1,
-			"zoomfactor" => 1,
-			"updateHitbox" => false,
-			"antialiasing" => true,
-			"alpha" => 1,
-			"angle" => 0,
-			"skew" => 0,
-			"type" => "loop",
-			"beatOffset" => 0,
-			"beatInterval" => 2,
-			"interval" => 2,
-			"flipX" => false,
-			"flipY" => false
-		];
-	}
-
-	override public function getPointAttributes():Array<String> {
-		return ["scale", "scroll", "skew"];
-	}
-
-	override public function getAttributeOrder():Array<String> {
-		return [
-			"name",
-			"sprite",
-			"x",
-			"y",
-			"scale",
-			"scalex",
-			"scaley",
-			"updateHitbox",
-			"scroll",
-			"scrollx",
-			"scrolly",
-			"zoomfactor",
-			"antialiasing",
-			"alpha",
-			"blend",
-			"angle",
-			"skewx",
-			"skewy",
-			"color",
-			"flipX",
-			"flipY",
-			"width",
-			"height",
-			"graphicSize",
-			"graphicSizex",
-			"graphicSizey",
-			"beatInterval",
-			"interval",
-			"beatOffset",
-			"playOnCountdown"
-		];
 	}
 
 	public override function onSelect() {
@@ -140,10 +79,10 @@ class StageSpriteEditScreen extends UISoftcodedWindow {
 	inline function translate(id:String, ?args:Array<Dynamic>)
 		return TU.translate("stageElementEditScreen." + id, args);
 
-	public function new(button:StageSpriteButton, ?windowPath:String = "layouts/stage/spriteEditScreen") {
+	public function new(button:StageSpriteButton) {
 		this.button = button;
 		this.sprite = button.getSprite();
-		super(windowPath, [
+		super("layouts/stage/spriteEditScreen", [
 			"stage" => StageEditor.instance.stage,
 			"sprite" => sprite,
 			"button" => button,
@@ -177,4 +116,3 @@ class StageSpriteEditScreen extends UISoftcodedWindow {
 		super.close();
 	}
 }
-#end

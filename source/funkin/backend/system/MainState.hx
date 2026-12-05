@@ -1,23 +1,27 @@
 package funkin.backend.system;
 
-import funkin.backend.system.console.ConsoleCommandManager;
 #if MOD_SUPPORT
 #if sys
 import sys.FileSystem;
 #end
 #end
 import flixel.FlxState;
+#if (mobile && !html5)
+import mobile.funkin.backend.system.CopyState;
+#end
 import funkin.backend.assets.AssetsLibraryList;
 import funkin.backend.assets.ModsFolder;
+#if MOD_SUPPORT
 import funkin.backend.assets.ModsFolderLibrary;
-import funkin.backend.assets.ZipFolderLibrary;
+#end
 import funkin.backend.chart.EventsData;
 import funkin.backend.system.framerate.Framerate;
+#if MOD_SUPPORT
 import funkin.editors.ModConfigWarning;
+#end
 import funkin.menus.TitleState;
+import funkin.backend.scripting.ModState;
 import haxe.io.Path;
-import openfl.Lib;
-
 
 @dox(hide)
 typedef AddonInfo = {
@@ -32,18 +36,42 @@ class MainState extends FlxState {
 	public static var initiated:Bool = false;
 	public override function create() {
 		super.create();
-		if (!initiated) Main.loadGameSettings();
+		#if (mobile || web)
+		if (funkin.backend.system.Main.framerateSprite != null)
+			funkin.backend.system.Main.framerateSprite.setScale();
+		#end
+		if (!initiated)
+		{
+			Main.loadGameSettings();
+			#if (mobile && !html5)
+			if (!CopyState.checkExistingFiles())
+			{
+				FlxG.switchState(new CopyState());
+				return;
+			}
+			#end
+		}
+		else
+		{
+			#if TOUCH_CONTROLS
+			mobile.funkin.backend.utils.MobileData.clearTouchPadData();
+			#end
+		}
 
-		#if sys
-		CoolUtil.deleteFolder('./.temp/'); // delete temp folder
+		initiated = true;
+
+		#if TOUCH_CONTROLS
+		mobile.funkin.backend.utils.MobileData.init();
+		#end
+
+		#if (sys && !html5)
+		CoolUtil.deleteFolder('.temp/'); // delete temp folder
 		#end
 		Options.save();
 
 		ControlsUtil.resetCustomControls();
-		ConsoleCommandManager.unregisterModdedCommands();
 		FlxG.bitmap.reset();
 		FlxG.sound.destroy(true);
-		FlxG.sound.resetCache();
 
 		Paths.assetsTree.reset();
 
@@ -61,45 +89,28 @@ class MainState extends FlxState {
 		var _highPriorityAddons:Array<AddonInfo> = [];
 		var _noPriorityAddons:Array<AddonInfo> = [];
 
-		var quick_modsPath = ModsFolder.modsPath + ModsFolder.currentModFolder;
-
-		// handing if the loading mod (before it's properly loaded) is a compressed mod
-		// we just need to use `Paths.assetsTree.hasCompressedLibrary` to complete valid checks for actual loaded compressed mods
-		var isZipMod = false;
-		
-		// If we know it's a compressed mod, then we can check if it's using the `cnemod` folder path.
-		// All it is really is a folder with the mod's name, then a compressed file called "cnemod.[zip|7z|rar|etc]"
-		var isCneMod = false;
-
-		// We are doing it like this because think about it: it's 1 for loop lol
-		// We just need to know if any of these values is true, so if only one is true and we are not close to being done in the loop, that's fine.
-		// 
-		for (ext in Flags.ALLOWED_ZIP_EXTENSIONS) {
-			if (FileSystem.exists(quick_modsPath+"."+ext)) isZipMod = true;
-			if (FileSystem.exists(quick_modsPath+"/cnemod."+ext)) isCneMod = true;
-			if (isZipMod && isCneMod) break;
-		}
-		
-		// We get the addons folder from relative space (`./`) and then our mod's addons.
 		var addonPaths = [
 			ModsFolder.addonsPath,
-			// So to check the mod's addons folder, we need to decompress it. Which is impossible* in this stage of the loading library process.
-			// TODO: Write a function when the library is loaded to decompress the contents and then load the libraries :)
-			( (ModsFolder.currentModFolder != null && !isZipMod) ?
-				quick_modsPath + "/addons/" : null
+			(
+				ModsFolder.currentModFolder != null ?
+					ModsFolder.modsPath + ModsFolder.currentModFolder + "/addons/" :
+					null
 			)
 		];
 
-		for (path in addonPaths) {
+		for(path in addonPaths) {
 			if (path == null) continue;
 			if (!isDirectory(path)) continue;
 
-			for (addon in FileSystem.readDirectory(path)) {
-				if (!FileSystem.isDirectory(path + addon)) {
-					if (Flags.ALLOWED_ZIP_EXTENSIONS.contains(Path.extension(addon))) addon = Path.withoutExtension(addon);
-					else continue;
+			for(addon in FileSystem.readDirectory(path)) {
+				if(!FileSystem.isDirectory(path + addon)) {
+					switch(Path.extension(addon).toLowerCase()) {
+						case 'zip':
+							addon = Path.withoutExtension(addon);
+						default:
+							continue;
+					}
 				}
-				if (Options.disabledAddons.contains(addon)) continue;
 
 				var data:AddonInfo = {
 					name: addon,
@@ -111,24 +122,12 @@ class MainState extends FlxState {
 				else _noPriorityAddons.insert(0, data);
 			}
 		}
-		#end
 
-		#if GLOBAL_SCRIPT
-		funkin.backend.scripting.GlobalScript.destroy();
-		#end
-		funkin.backend.scripting.Script.staticVariables.clear();
-
-		#if MOD_SUPPORT
 		for (addon in _lowPriorityAddons)
 			loadLib(addon.path, ltrim(addon.name, "[LOW]"));
-		
-		if (ModsFolder.currentModFolder != null) {
-			// isCneMod is a guarentee to be a zip mod because we just checked for it, so this will always load as a CompressedLibrary
-			if (isCneMod)
-				loadLib(quick_modsPath + "/cnemod", ModsFolder.currentModFolder);
-			else
-				loadLib(quick_modsPath, ModsFolder.currentModFolder);
-		}
+
+		if (ModsFolder.currentModFolder != null)
+			loadLib(ModsFolder.modsPath + ModsFolder.currentModFolder, ModsFolder.currentModFolder);
 
 		for (addon in _noPriorityAddons)
 			loadLib(addon.path, addon.name);
@@ -141,23 +140,13 @@ class MainState extends FlxState {
 		Flags.load();
 		funkin.savedata.FunkinSave.init();
 
-		Framerate.fontName = Framerate.defaultFontName;
-
-		FlxG.mouse.load();
-		FlxG.mouse.useSystemCursor = true;
-
-		if (Framerate.isLoaded)
-			Framerate.instance.visible = Framerate.memoryCounter.visible = #if SHOW_BUILD_ON_FPS Framerate.codenameBuildField.visible = #end Framerate.fpsCounter.visible = true;
-
-		Main.refreshAssets();
 		TranslationUtil.findAllLanguages();
 		TranslationUtil.setLanguage(Flags.DISABLE_LANGUAGES ? Flags.DEFAULT_LANGUAGE : null);
+		ModsFolder.onModSwitch.dispatch(ModsFolder.currentModFolder); // Loads global.hx
 		MusicBeatTransition.script = Flags.DEFAULT_TRANSITION_SCRIPT;
-		WindowUtils.setResolution();
-		WindowUtils.resetIcon();
 		WindowUtils.resetAffixes(false);
 		WindowUtils.setWindow();
-		ModsFolder.onModSwitch.dispatch(ModsFolder.currentModFolder); // Loads global.hx
+		Main.refreshAssets();
 		DiscordUtil.init();
 		EventsData.reloadEvents();
 		ControlsUtil.loadCustomControls();
@@ -166,48 +155,36 @@ class MainState extends FlxState {
 		if (Framerate.isLoaded)
 			Framerate.instance.reload();
 
-		#if sys
-		try {
-			CoolUtil.safeAddAttributes('./.temp/', NativeAPI.FileAttribute.HIDDEN);
+		#if (sys && !html5)
+		CoolUtil.safeAddAttributes('.temp/', NativeAPI.FileAttribute.HIDDEN);
+		#end
+
+		FlxG.game.soundTray.reloadText(true);
+
+		// 警告界面里勾了“不再显示”就把开关写进存档，这里读存档，而不是只看编译开关
+		var hideWarningScreen:Bool = FlxG.save.data != null && FlxG.save.data.hideWarning == true;
+		if (Flags.DISABLE_WARNING_SCREEN || hideWarningScreen)
+		{
+			// 跳过警告时直接进模组主菜单，别落到引擎原始主菜单
+			FlxG.switchState(new ModState("MainMenu"));
+			return;
 		}
-		catch (e) {
-			Logs.warn("Unable to make the .temp directory... is the game unpacked?");
+		var startState:Class<FlxState> = funkin.menus.WarningState;
+
+		#if MOD_SUPPORT
+		if (Options.devMode && Options.allowConfigWarning) {
+			var lib:ModsFolderLibrary;
+			for (e in Paths.assetsTree.libraries) if ((lib = cast AssetsLibraryList.getCleanLibrary(e)) is ModsFolderLibrary
+				&& lib.modName == ModsFolder.currentModFolder)
+			{
+				if (lib.exists(Paths.ini("config/modpack"), lime.utils.AssetType.TEXT)) break;
+
+				FlxG.switchState(new ModConfigWarning(lib, startState));
+				return;
+			}
 		}
 		#end
 
-		for (lib in ModsFolder.getLoadedModsLibs()) {
-			if (!(lib is ZipFolderLibrary)) continue;
-			if (cast(lib, ZipFolderLibrary).PRELOAD_VIDEOS) cast(lib, ZipFolderLibrary).precacheVideos();
-		}
-
-		if (!initiated) {
-			if (Main.goToSong != null) {
-				if (Main.goToCharter) FlxG.switchState(new funkin.editors.charter.Charter(Main.goToSong, Main.goToDifficulty, Main.goToVariation));
-				else {
-					PlayState.loadSong(Main.goToSong, Main.goToDifficulty, Main.goToVariation);
-					FlxG.switchState(new PlayState());
-				}
-			}
-		}
-		initiated = true;
-
-		if (@:privateAccess FlxG.game._nextState == null) {
-			var startState:Class<FlxState> = Flags.DISABLE_WARNING_SCREEN ? TitleState : funkin.menus.WarningState;
-			var outdatedAPI:Bool = (Flags.MOD_API_VERSION ?? Flags.CURRENT_API_VERSION) < Flags.CURRENT_API_VERSION;
-			// In this case if the mod we just loaded a compressed modpack, we can't edit or modify files without decompressing it.
-			if (Options.devMode && Options.allowConfigWarning && !isZipMod) {
-				var lib:ModsFolderLibrary;
-				for (e in Paths.assetsTree.libraries) if ((lib = cast AssetsLibraryList.getCleanLibrary(e)) is ModsFolderLibrary
-					&& lib.modName == ModsFolder.currentModFolder)
-				{
-					if (!outdatedAPI && lib.exists(Paths.ini("config/modpack"), lime.utils.AssetType.TEXT)) break;
-
-					FlxG.switchState(new ModConfigWarning(lib, startState, outdatedAPI));
-					return;
-				}
-			}
-
-			FlxG.switchState(cast Type.createInstance(startState, []));
-		}
+		FlxG.switchState(cast Type.createInstance(startState, []));
 	}
 }

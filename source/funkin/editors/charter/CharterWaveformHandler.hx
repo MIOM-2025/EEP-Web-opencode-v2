@@ -1,8 +1,5 @@
 package funkin.editors.charter;
 
-// [web-exclude] 谱面波形显示，编辑器专用；且缺 AudioAnalyzer 的 import。web 构建排除。
-#if !web
-
 import flixel.sound.FlxSound;
 import flixel.util.FlxColor;
 import funkin.backend.shaders.CustomShader;
@@ -117,4 +114,3 @@ class CharterWaveformHandler extends FlxBasic {
 		super.destroy();
 	}
 }
-#end

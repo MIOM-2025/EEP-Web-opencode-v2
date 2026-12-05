@@ -24,7 +24,12 @@ class ScriptedAssetLibrary extends ModsFolderLibrary {
 	public var scriptName:String;
 	private static var nullValue:Dynamic = {};
 
-	public function new(scriptName:String, args:Array<Dynamic> = null, basePath:String="./assets/", libName:String="assets", ?modName:String) {
+	public function new(scriptName:String, args:Array<Dynamic> = null, basePath:Null<String> = null, libName:String="assets", ?modName:String) {
+		#if (mobile || web)
+		if(basePath == null) basePath = "assets/";
+		#else
+		if(basePath == null) basePath = StorageUtil.getStorageDirectory(true) + "assets/";
+		#end
 		if(modName == null) modName = scriptName;
 		super(basePath, libName, modName);
 		this.scriptName = scriptName;

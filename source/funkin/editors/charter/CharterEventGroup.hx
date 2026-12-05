@@ -1,6 +1,6 @@
 package funkin.editors.charter;
 
-// [web-exclude] 编辑器依赖 sys 同步文件 API / 引用被排除的编辑器类；web 构建整体排除。
+// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
 #if !web
 
 import flixel.util.FlxSort;
@@ -20,7 +20,7 @@ class CharterEventGroup extends FlxTypedGroup<CharterEvent> {
 		if (autoSort && members.length != __lastSort)
 			sortEvents();
 
-		eventsRowText.y = FlxMath.lerp(eventsRowText.y, -40 + (members[0] != null ? Math.min(members[0].y, 0) : 0), 1/10);
+		eventsRowText.y = FlxMath.lerp(eventsRowText.y, -40 + (members[0] != null ? Math.min(members[0].y, 0) : 0), 1/20);
 	}
 
 	public override function remove(v:CharterEvent, force:Bool = true):CharterEvent {

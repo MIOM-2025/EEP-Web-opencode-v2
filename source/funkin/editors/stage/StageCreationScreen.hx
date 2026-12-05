@@ -1,8 +1,5 @@
 package funkin.editors.stage;
 
-// [web-exclude] 编辑器依赖 sys 同步文件 API / 引用被排除的编辑器类；web 构建整体排除。
-#if !web
-
 typedef StageCreationData = {
 	var name:String;
 	var path:String;
@@ -66,4 +63,3 @@ class StageCreationScreen extends UISubstateWindow {
 	}
 
 }
-#end

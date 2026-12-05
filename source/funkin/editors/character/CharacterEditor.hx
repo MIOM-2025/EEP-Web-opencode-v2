@@ -1,7 +1,16 @@
 package funkin.editors.character;
 
-// [web-exclude] 编辑器依赖 sys 同步文件 API / 引用被排除的编辑器类；web 构建整体排除。
-#if !web
+#if web
+/** web 空壳：角色编辑器在 HTML5 上不可用。Stage 只对它做 Std.isOfType 判断，保留类型即可。 */
+class CharacterEditor extends funkin.editors.ui.UIState
+{
+	public static var instance:CharacterEditor = null;
+	public function new(?a:Dynamic, ?b:Dynamic, ?c:Dynamic) {}
+}
+
+#else
+
+
 
 import funkin.editors.character.CharacterInfoScreen.CharacterExtraInfo;
 import funkin.editors.extra.AxisGizmo;
@@ -26,17 +35,10 @@ import sys.FileSystem;
 #if sys
 import sys.io.File;
 #end
-import funkin.backend.shaders.FunkinShader;
-import flixel.util.FlxColor;
 
 class CharacterEditor extends UIState {
 	static var __character:String;
 	public var character:CharacterGhost;
-	
-	public var charShader:FunkinShader;
-	public var dad:Character;
-	public var gf:Character;
-	public var boyfriend:Character;
 
 	public static var instance(get, never):CharacterEditor;
 
@@ -48,6 +50,8 @@ class CharacterEditor extends UIState {
 	@:noCompletion private var stageIndex:Int = 3;
 
 	public var topMenuSpr:UITopMenu;
+	// public var dragOffsetsCheckbox:UICheckbox;
+	// public var lockCameraCheckbox:UICheckbox;
 	
 	public var axisGizmo:AxisGizmo;
 	public var characterGizmo:CharacterGizmos;
@@ -57,7 +61,6 @@ class CharacterEditor extends UIState {
 
 	public var characterPropertiesWindow:CharacterPropertiesWindow;
 	public var characterAnimsWindow:CharacterAnimsWindow;
-	public var dragModeWindow:CharacterDragModeWindow;
 
 	public var charCamera:FlxCamera;
 	public var gizmosCamera:FlxCamera;
@@ -72,8 +75,6 @@ class CharacterEditor extends UIState {
 	public var stagePosition:String  = null;
 
 	public static var undos:UndoList<CharacterEditorChange>;
-
-	var dragTypeMenu:UIContextMenuOptionSpr = null;
 
 	public function new(character:String) {
 		super();
@@ -203,6 +204,11 @@ class CharacterEditor extends UIState {
 					},
 					null,
 					{
+						label: translate("offset.dragOffsetsMouse"),
+						onSelect: _offsets_drag_offsets_mouse,
+						icon: Options.characterDragging ? 1 : 0
+					},
+					{
 						label: translate("offset.clearOffsets"),
 						keybind: [CONTROL, R],
 						onSelect: _offsets_clear,
@@ -246,16 +252,7 @@ class CharacterEditor extends UIState {
 						label: translate("view.axis"),
 						onSelect: _view_character_show_axis,
 						icon: Options.characterAxis ? 1 : 0
-					},
-					{
-						label: translate("view.posGuide"),
-						slider: {
-							min: 0,
-							max: 1,
-							value: Options.characterPosGuideAlpha,
-							onChange: _view_position_guide_alpha
-						},
-					},
+					}
 				]
 			},
 			{
@@ -328,9 +325,6 @@ class CharacterEditor extends UIState {
 		characterPropertiesWindow = new CharacterPropertiesWindow((FlxG.width-(440)-16) - (((500-16)-(440))/2), 23+12+10, character);
 		uiGroup.add(characterPropertiesWindow);
 
-		dragModeWindow = new CharacterDragModeWindow(16, FlxG.height - 60 - 5);
-		uiGroup.add(dragModeWindow);
-
 		topMenuSpr = new UITopMenu(topMenu);
 		uiGroup.add(topMenuSpr);
 
@@ -341,18 +335,6 @@ class CharacterEditor extends UIState {
 		uiGroup.add(characterPropertiesWindow.animsWindow = characterAnimsWindow);
 
 		add(uiGroup);
-
-		charShader = FunkinShader.fromFile('engine/characterPosGuide');
-		dad = new Character(0, 0, Flags.DEFAULT_OPPONENT, false, true, true);
-		gf = new Character(0, 0, Flags.DEFAULT_GIRLFRIEND, false, true, true);
-		boyfriend = new Character(0, 0, Flags.DEFAULT_CHARACTER, true, true, true);
-		for (i in [dad, boyfriend, gf]) {
-			i.cameras = [charCamera];
-			i.shader = charShader;
-			i.color = FlxColor.interpolate(i.iconColor ?? -1, -1, 0.4);
-			i.useRenderTexture = true;
-			i.alpha = Options.characterPosGuideAlpha;
-		}
 
 		playAnimation(character.getAnimOrder()[0]);
 		changeStage("stage");
@@ -365,9 +347,7 @@ class CharacterEditor extends UIState {
 		if(Framerate.isLoaded) {
 			Framerate.fpsCounter.alpha = 0.4;
 			Framerate.memoryCounter.alpha = 0.4;
-			#if SHOW_BUILD_ON_FPS
 			Framerate.codenameBuildField.alpha = 0.4;
-			#end
 		}
 
 		DiscordUtil.call("onEditorLoaded", ["Character Editor", __character]);
@@ -382,9 +362,7 @@ class CharacterEditor extends UIState {
 		if(Framerate.isLoaded) {
 			Framerate.fpsCounter.alpha = 1;
 			Framerate.memoryCounter.alpha = 1;
-			#if SHOW_BUILD_ON_FPS
 			Framerate.codenameBuildField.alpha = 1;
-			#end
 		}
 	}
 
@@ -434,7 +412,7 @@ class CharacterEditor extends UIState {
 
 		StageEditor.calcSpriteBounds(character);
 
-		if (Options.characterDragging != NONE)
+		if (Options.characterDragging)
 			handleMouseOffsets();
 
 		WindowUtils.prefix = undos.unsaved ? Flags.UNDO_PREFIX : "";
@@ -448,13 +426,10 @@ class CharacterEditor extends UIState {
 			cameraHoverDummy.cursor = DRAG;
 
 			if (FlxG.mouse.justReleased) {
-				if(Options.characterDragging == OFFSET){
-					draggingOffset.x /= character.scale.x;
-					draggingOffset.y /= character.scale.y;
+				draggingOffset.x /= character.scale.x;
+				draggingOffset.y /= character.scale.y;
 
-					_change_offset((draggingOffset.x * (character.isFlippedOffsets()  ? -1 : 1)), draggingOffset.y);
-				} else
-					characterPropertiesWindow.changePosition(character.globalOffset.x + draggingOffset.x, character.globalOffset.y + draggingOffset.y);
+				_change_offset((draggingOffset.x * (character.isFlippedOffsets()  ? -1 : 1)), draggingOffset.y);
 
 				draggingOffset.set(0, 0); draggingCharacter = false;
 				character.extraOffset = draggingOffset;
@@ -483,7 +458,6 @@ class CharacterEditor extends UIState {
 
 		characterPropertiesWindow.x = (FlxG.width-(440)-16) - (((500-16)-(440))/2);
 		characterAnimsWindow.x = (FlxG.width-(500-16)-16);
-		dragModeWindow.y = (FlxG.height - 32 - 12);
 
 		characterAnimsWindow.bHeight = Std.int(FlxG.height-(characterPropertiesWindow.y+characterPropertiesWindow.bHeight)-(32));
 	}
@@ -495,10 +469,9 @@ class CharacterEditor extends UIState {
 
 	function _file_save(_) {
 		#if sys
-		UIState.playEditorSound(Flags.DEFAULT_EDITOR_SAVE_SOUND);
+		FlxG.sound.play(Paths.sound('editors/save'));
 		CoolUtil.safeSaveFile(
-			Paths.assetsTree.getPath(Paths.xml('characters/${character.curCharacter}'))
-				?? '${Paths.getAssetsRoot()}/data/characters/${character.curCharacter}.xml',
+			'${Paths.getAssetsRoot()}/data/characters/${character.curCharacter}.xml',
 			buildCharacter()
 		);
 		#else
@@ -508,7 +481,7 @@ class CharacterEditor extends UIState {
 	}
 
 	function _file_saveas(_) {
-		UIState.playEditorSound(Flags.DEFAULT_EDITOR_SAVE_SOUND);
+		FlxG.sound.play(Paths.sound('editors/save'));
 		openSubState(new SaveSubstate(buildCharacter(), {
 			defaultSaveFile: '${character.curCharacter}.xml'
 		}));
@@ -542,7 +515,7 @@ class CharacterEditor extends UIState {
 	}
 	
 	function _undo(undo:CharacterEditorChange) {
-		UIState.playEditorSound(Flags.DEFAULT_EDITOR_UNDO_SOUND);
+		FlxG.sound.play(Paths.sound(Flags.DEFAULT_EDITOR_UNDO_SOUND));
 		switch (undo) {
 			case null: // do nothing
 			case CCharEditPosition(oldPos, newPos):
@@ -560,22 +533,15 @@ class CharacterEditor extends UIState {
 			case CCharEditInfo(oldInfo, newInfo):
 				characterPropertiesWindow.editCharacterInfo(oldInfo, false);
 			case CCharEditSprite(fileID):
-				var cneisdPath:String = './.temp/${fileID}__undo__/';
+				var cneisdPath:String = './.temp/__undo__${Type.getClassName(Type.getClass(FlxG.state))}__${fileID}.cneisd';
 				if (FileSystem.exists(cneisdPath)) {
 					try {
-						var paths:Array<ImageSaveData> = [];
+						var cneisdData:String = File.getContent(cneisdPath);
+						var imageSaveData:ImageSaveData = UIImageExplorer.deserializeSaveDataGlobal(cneisdData);
 
-						for(file in FileSystem.readDirectory(cneisdPath)){
-							var cneisdData:String = File.getContent(cneisdPath + file);
-							var imageSaveData:ImageSaveData = UIImageExplorer.deserializeSaveDataGlobal(cneisdData);
-
-							paths.push(imageSaveData);
-
-							UIImageExplorer.saveFilesGlobal(imageSaveData, '${Paths.getAssetsRoot()}/images/characters', null, false);
-
-						}
-
-						characterPropertiesWindow.changeSprite(paths);
+						UIImageExplorer.saveFilesGlobal(imageSaveData, '${Paths.getAssetsRoot()}/images/characters', () -> {
+							characterPropertiesWindow.changeSprite('${imageSaveData.directory.length > 0 ? '${imageSaveData.directory}/' : ""}' + imageSaveData.imageName);
+						}, false);
 					} catch (e) {
 						trace('ERROR COMPLETING UNDO: $e');
 					};
@@ -604,9 +570,6 @@ class CharacterEditor extends UIState {
 			case CAnimEditLooping(animID, newLooping):
 				var button:CharacterAnimButton = characterAnimsWindow.buttons.members[animID];
 				button.changeLooping(!newLooping, false);
-			case CAnimEditLabel(animID, newLabel):
-				var button:CharacterAnimButton = characterAnimsWindow.buttons.members[animID];
-				button.changeLabel(!newLabel, false);
 			case CAnimEditIndices(animID, oldIndicies, newIndicies):
 				var button:CharacterAnimButton = characterAnimsWindow.buttons.members[animID];
 				button.changeIndicies(oldIndicies, false);
@@ -623,7 +586,7 @@ class CharacterEditor extends UIState {
 	}
 
 	function _redo(redo:CharacterEditorChange) {
-		UIState.playEditorSound(Flags.DEFAULT_EDITOR_REDO_SOUND);
+		FlxG.sound.play(Paths.sound(Flags.DEFAULT_EDITOR_REDO_SOUND));
 		switch (redo) {
 			case null: // do nothing
 			case CCharEditPosition(oldPos, newPos):
@@ -641,22 +604,15 @@ class CharacterEditor extends UIState {
 			case CCharEditInfo(oldInfo, newInfo):
 				characterPropertiesWindow.editCharacterInfo(newInfo, false);
 			case CCharEditSprite(fileID):
-				var cneisdPath:String = './.temp/${fileID}__redo__/';
+				var cneisdPath:String = './.temp/__redo__${Type.getClassName(Type.getClass(FlxG.state))}__${fileID}.cneisd';
 				if (FileSystem.exists(cneisdPath)) {
 					try {
-						var paths:Array<ImageSaveData> = [];
+						var cneisdData:String = File.getContent(cneisdPath);
+						var imageSaveData:ImageSaveData = UIImageExplorer.deserializeSaveDataGlobal(cneisdData);
 
-						for(file in FileSystem.readDirectory(cneisdPath)){
-							var cneisdData:String = File.getContent(cneisdPath + file);
-							var imageSaveData:ImageSaveData = UIImageExplorer.deserializeSaveDataGlobal(cneisdData);
-
-							paths.push(imageSaveData);
-
-							UIImageExplorer.saveFilesGlobal(imageSaveData, '${Paths.getAssetsRoot()}/images/characters', null, false);
-
-						}
-
-						characterPropertiesWindow.changeSprite(paths);
+						UIImageExplorer.saveFilesGlobal(imageSaveData, '${Paths.getAssetsRoot()}/images/characters', () -> {
+							characterPropertiesWindow.changeSprite('${imageSaveData.directory.length > 0 ? '${imageSaveData.directory}/' : ""}' + imageSaveData.imageName);
+						}, false);
 					} catch (e) {
 						trace('ERROR COMPLETING UNDO: $e');
 					};
@@ -685,9 +641,6 @@ class CharacterEditor extends UIState {
 			case CAnimEditLooping(animID, newLooping):
 				var button:CharacterAnimButton = characterAnimsWindow.buttons.members[animID];
 				button.changeLooping(newLooping, false);
-			case CAnimEditLabel(animID, newLabel):
-				var button:CharacterAnimButton = characterAnimsWindow.buttons.members[animID];
-				button.changeLabel(newLabel, false);
 			case CAnimEditIndices(animID, oldIndicies, newIndicies):
 				var button:CharacterAnimButton = characterAnimsWindow.buttons.members[animID];
 				button.changeIndicies(newIndicies, false);
@@ -712,6 +665,10 @@ class CharacterEditor extends UIState {
 	function _offsets_extra_up(_) _change_offset(0, -5);
 	function _offsets_extra_down(_) _change_offset(0, 5);
 	function _offsets_extra_right(_) _change_offset(5, 0);
+
+	function _offsets_drag_offsets_mouse(t) {
+		t.icon = (Options.characterDragging = !Options.characterDragging) ? 1 : 0;
+	}
 
 	function _offsets_clear(_) clearOffsets();
 
@@ -783,7 +740,6 @@ class CharacterEditor extends UIState {
 			stage = null;
 		}
 		remove(character);
-		remove(boyfriend); remove(dad); remove(gf);
 
 		if (__stage == null) {
 			updateStagePositions([]);
@@ -805,17 +761,6 @@ class CharacterEditor extends UIState {
 				for (pose in stage.characterPoses.keys())
 					pose.toUpperCase()
 			]);
-
-			stage.characterPoses['dad'].revertCharacter(dad);
-			stage.characterPoses['boyfriend'].revertCharacter(boyfriend);
-			stage.characterPoses['girlfriend'].revertCharacter(gf);
-			stage.characterPoses['dad'].prepareCharacter(dad, 0);
-			stage.characterPoses['boyfriend'].prepareCharacter(boyfriend, 0);
-			stage.characterPoses['girlfriend'].prepareCharacter(gf, 0);
-
-			insert(members.indexOf(stage.characterPoses['girlfriend']), gf);
-			insert(members.indexOf(stage.characterPoses['dad']), dad);
-			insert(members.indexOf(stage.characterPoses['boyfriend']), boyfriend);
 
 			changeStagePosition(stagePosition);
 			changeCharacterDesginedAs(stagePosition.toUpperCase() == "BOYFRIEND", false);
@@ -843,7 +788,7 @@ class CharacterEditor extends UIState {
 			remove(character);
 	
 			if (stage.characterPoses.exists(stagePosition))
-				stage.applyCharStuff(character, stagePosition, 0, true);
+				stage.applyCharStuff(character, stagePosition, 0);
 			_animation_play(null);
 		} else
 			stagePosition = position.toLowerCase();
@@ -874,13 +819,7 @@ class CharacterEditor extends UIState {
 	public inline function updateCharacterStagePosition() {
 		remove(character);
 		if (stage.characterPoses.exists(stagePosition))
-			stage.applyCharStuff(character, stagePosition, 0, true);
-	}
-
-	public function changeOffsetDragType(type:CharacterDragMode){
-		Options.characterDragging = type;
-
-		dragModeWindow.refreshText();
+			stage.applyCharStuff(character, stagePosition, 0);
 	}
 
 	public function changeCharacterIsPlayer(player:Bool) @:privateAccess {
@@ -921,10 +860,6 @@ class CharacterEditor extends UIState {
 	function _view_character_show_axis(t) {
 		t.icon = (Options.characterAxis = !Options.characterAxis) ? 1 : 0;
 		axisGizmo.visible = Options.characterAxis;
-	}
-
-	function _view_position_guide_alpha(t) {
-		boyfriend.alpha = dad.alpha = gf.alpha = Options.characterPosGuideAlpha = t.slider.value;
 	}
 
 	function _view_focus_character(_) {
@@ -1017,7 +952,6 @@ enum CharacterEditorChange {
 	CAnimEditFPS(animID:Int, oldFPS:Float, newFPS:Float);
 	CAnimEditLooping(animID:Int, newLooping:Bool);
 	CAnimEditIndices(animID:Int, oldIndicies:Array<Int>, newIndicies:Array<Int>);
-	CAnimEditLabel(animID:Int, newLabel:Bool);
 
 	CCharClearOffsets(oldOffsets:Map<String, FlxPoint>);
 }

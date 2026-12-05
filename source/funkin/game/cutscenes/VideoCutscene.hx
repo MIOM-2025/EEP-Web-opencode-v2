@@ -15,6 +15,9 @@ import sys.io.File;
 #if VIDEO_CUTSCENES
 import hxvlc.flixel.FlxVideoSprite;
 #end
+#if html5
+import funkin.backend.video.FlxVideoSprite;
+#end
 
 /**
  * Substate made for video cutscenes. To use it in a scripted cutscene, call `startVideo`.
@@ -24,9 +27,12 @@ class VideoCutscene extends Cutscene {
 	var path:String;
 	var localPath:String;
 
-	#if VIDEO_CUTSCENES
-	final video:FlxVideoSprite = new FlxVideoSprite();
+	#if (VIDEO_CUTSCENES && !html5)
+	var video:hxvlc.flixel.FlxVideoSprite;
 	final mutex = new sys.thread.Mutex();
+	#elseif (html5 && WEB_VIDEO)
+	var video:funkin.backend.video.FlxVideoSprite;
+	#end
 
 	var cutsceneCamera:FlxCamera;
 
@@ -39,7 +45,6 @@ class VideoCutscene extends Cutscene {
 
 	public var subtitles:Array<CutsceneSubtitle> = [];
 	var curSubtitle:Int = 0;
-	#end
 
 	public function new(path:String, callback:Void->Void) {
 		super(callback, false);
@@ -51,29 +56,27 @@ class VideoCutscene extends Cutscene {
 
 		// TODO: get vlc to stop autoloading those goddamn subtitles (use different file ext??)
 
-		#if VIDEO_CUTSCENES
+		#if (VIDEO_CUTSCENES && !html5)
 		cutsceneCamera = new FlxCamera();
 		cutsceneCamera.bgColor = 0;
 		FlxG.cameras.add(cutsceneCamera, false);
 
 		parseSubtitles();
 
-		add(video);
+		add(video = new hxvlc.flixel.FlxVideoSprite());
 		video.antialiasing = true;
+		#if (hxvlc < version("2.0.0"))
+		video.autoPause = false;  // Imma handle it better inside this class, mainly because of the pause menu  - Nex
+		#end
 		video.bitmap.onEndReached.add(close);
 		video.bitmap.onFormatSetup.add(function() if (video.bitmap != null && video.bitmap.bitmapData != null) {
 			final width = video.bitmap.bitmapData.width;
 			final height = video.bitmap.bitmapData.height;
 			final scale:Float = Math.min(FlxG.width / width, FlxG.height / height);
-			video.setGraphicSize(width * scale, height * scale);
+			video.setGraphicSize(Std.int(width * scale), Std.int(height * scale));
 			video.updateHitbox();
 			video.screenCenter();
 		});
-
-		//cover = new FlxSprite(0, FlxG.height * 0.85).makeSolid(FlxG.width + 50, FlxG.height + 50, 0xFF000000);
-		//cover.scrollFactor.set(0, 0);
-		//cover.screenCenter();
-		//add(cover);
 
 		bg = new FlxSprite(0, FlxG.height * 0.85).makeGraphic(1, 1, 0xFF000000);
 		bg.alpha = 0.5;
@@ -100,11 +103,68 @@ class VideoCutscene extends Cutscene {
 		FlxTween.tween(loadingBackdrop, {alpha: 1}, 0.5, {ease: FlxEase.sineInOut});
 
 		Main.execAsync(function() {
-			if (video.load(localPath)) FlxTimer.wait(0.001, function() {
-				mutex.acquire(); onReady(); mutex.release();
-			});
+			if (localPath.startsWith("[ZIP]")) {
+				// ZIP PATH: EXPORT
+				localPath = './.temp/video-${curVideo++}.mp4';
+				File.saveBytes(localPath, Assets.getBytes(path));
+			}
+
+			if (video.load(localPath)) new FlxTimer().start(0.001, function(_) { mutex.acquire(); onReady(); mutex.release(); });
 			else { mutex.acquire(); close(); mutex.release(); }
 		});
+
+		add(bg);
+		add(subtitle);
+
+		cameras = [cutsceneCamera];
+		#elseif (html5 && WEB_VIDEO)
+		cutsceneCamera = new FlxCamera();
+		cutsceneCamera.bgColor = 0;
+		FlxG.cameras.add(cutsceneCamera, false);
+
+		parseSubtitles();
+
+		add(video = new funkin.backend.video.FlxVideoSprite());
+		video.antialiasing = true;
+		video.onEndReached.add(close);
+		video.onFormatSetup.add(function() {
+			if (video.videoElement != null) {
+				var width = video.videoElement.videoWidth;
+				var height = video.videoElement.videoHeight;
+				var scale:Float = Math.min(FlxG.width / width, FlxG.height / height);
+				video.setGraphicSize(Std.int(width * scale), Std.int(height * scale));
+				video.updateHitbox();
+				video.screenCenter();
+			}
+		});
+
+		bg = new FlxSprite(0, FlxG.height * 0.85).makeGraphic(1, 1, 0xFF000000);
+		bg.alpha = 0.5;
+		bg.visible = false;
+
+		subtitle = new FunkinText(0, FlxG.height * 0.875, 0, "", 20);
+		subtitle.alignment = CENTER;
+		subtitle.visible = false;
+
+		text = new FunkinText(10, 10, Std.int(FlxG.width / 2), "Loading video...");
+		text.cameras = [cutsceneCamera];
+		text.visible = false;
+		@:privateAccess
+		text.regenGraphic();
+		add(text);
+
+		loadingBackdrop = new FlxBackdrop(text.graphic, X);
+		loadingBackdrop.y = FlxG.height - 20 - loadingBackdrop.height;
+		loadingBackdrop.velocity.x = 70;
+		loadingBackdrop.cameras = [cutsceneCamera];
+		add(loadingBackdrop);
+
+		loadingBackdrop.alpha = 0;
+		FlxTween.tween(loadingBackdrop, {alpha: 1}, 0.5, {ease: FlxEase.sineInOut});
+
+		// Web: 直接加载，无需 async
+		video.load(localPath);
+		video.play();
 
 		add(bg);
 		add(subtitle);
@@ -115,7 +175,7 @@ class VideoCutscene extends Cutscene {
 		#end
 	}
 
-	#if VIDEO_CUTSCENES
+	#if (VIDEO_CUTSCENES && !html5)
 	public function parseSubtitles() {
 		var subtitlesPath = '${Path.withoutExtension(path)}.srt';
 
@@ -174,7 +234,6 @@ class VideoCutscene extends Cutscene {
 	}
 
 	public inline function onReady() {
-		trace("VideoCutscene: Ready");
 		FlxTween.cancelTweensOf(loadingBackdrop);
 		FlxTween.tween(loadingBackdrop, {alpha: 0}, 0.7, {ease: FlxEase.sineInOut, onComplete: function(_) {
 			loadingBackdrop.destroy();
@@ -200,6 +259,18 @@ class VideoCutscene extends Cutscene {
 		}
 	}
 
+	#if (hxvlc < version("2.0.0"))
+	@:dox(hide) override public function onFocus() {
+		if(FlxG.autoPause && !paused) video.resume();
+		super.onFocus();
+	}
+
+	@:dox(hide) override public function onFocusLost() {
+		if(FlxG.autoPause && !paused) video.pause();
+		super.onFocusLost();
+	}
+	#end
+
 	public override function pauseCutscene() {
 		video.pause();
 		super.pauseCutscene();
@@ -215,6 +286,113 @@ class VideoCutscene extends Cutscene {
 		video.bitmap.position = curSubtitle = 0;
 		setSubtitle({time: -1, subtitle: ""});
 		video.resume();
+	}
+
+	public function setSubtitle(sub:CutsceneSubtitle) {
+		if (bg.visible = subtitle.visible = (sub.subtitle.length > 0)) {
+			subtitle.text = sub.subtitle;
+			subtitle.screenCenter(X);
+			bg.scale.set(subtitle.width + 8, subtitle.height + 8);
+			bg.updateHitbox();
+			bg.setPosition(subtitle.x - 4, subtitle.y - 4);
+		}
+	}
+
+	public override function destroy() {
+		FlxG.cameras.remove(cutsceneCamera, true);
+		video.destroy();
+		super.destroy();
+	}
+	#end
+	
+	#if (html5 && WEB_VIDEO)
+	public function parseSubtitles() {
+		var subtitlesPath = '${Path.withoutExtension(path)}.srt';
+
+		if (Assets.exists(subtitlesPath)) {
+			var text = Assets.getText('$subtitlesPath').split("\n");
+			while(text.length > 0) {
+				var head = text.shift();
+				if (head == null || head.trim() == "")
+					continue;
+				if (Std.parseInt(head) == null)
+					continue;
+
+				var time = text.shift();
+				if (time == null) continue;
+				var arrowIndex = time.indexOf('-->');
+				if (arrowIndex < 0) continue;
+				var beginTime = splitTime(time.substr(0, arrowIndex).trim());
+				var endTime = splitTime(time.substr(arrowIndex + 3).trim());
+				if (beginTime < 0 || endTime < 0) continue;
+
+				var subtitleText:Array<String> = [];
+				var t:String = text.shift();
+				while(t != null && t.trim() != "") {
+					subtitleText.push(t);
+					t = text.shift();
+				}
+				if (subtitleText.length <= 0) continue;
+				var lastSub = subtitles.last();
+				if (lastSub != null && lastSub.subtitle == "" && lastSub.time >= beginTime)
+					subtitles.pop();
+				subtitles.push({
+					subtitle: subtitleText.join(""),
+					time: beginTime * 1000
+				});
+				subtitles.push({
+					subtitle: "",
+					time: endTime * 1000
+				});
+			}
+		}
+	}
+
+	public static function splitTime(str:String):Float {
+		if (str == null || str.trim() == "") return -1;
+		var multipliers:Array<Float> = [1, 60, 3600, 86400, 31536000];
+		var timeSplit:Array<Null<Float>> = [for(e in str.split(":")) Std.parseFloat(e.replace(",", "."))];
+		var time:Float = 0;
+
+		for(k=>i in timeSplit) {
+			var mul = multipliers[timeSplit.length - 1 - k];
+			if (i != null)
+				time += i * mul;
+		}
+		return time;
+	}
+
+	public override function update(elapsed:Float) {
+		super.update(elapsed);
+
+		if(loadingBackdrop != null) return;
+
+		if (video.videoElement != null) {
+			var time:Float = video.videoElement.currentTime * 1000;
+
+			if(curSubtitle < subtitles.length && subtitles[curSubtitle].time < time) {
+				setSubtitle(subtitles[curSubtitle]);
+				curSubtitle++;
+			}
+		}
+	}
+
+	public override function pauseCutscene() {
+		video.pause();
+		super.pauseCutscene();
+	}
+
+	public override function onResumeCutscene(event) {
+		video.play();
+		super.onResumeCutscene(event);
+	}
+
+	public override function onRestartCutscene(event) {
+		closeSubState();
+		if (video.videoElement != null) video.videoElement.currentTime = 0;
+		curSubtitle = 0;
+		setSubtitle({time: -1, subtitle: ""});
+		video.play();
 	}
 
 	public function setSubtitle(sub:CutsceneSubtitle) {

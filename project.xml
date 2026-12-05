@@ -132,10 +132,9 @@
 	<haxedef name="DISCORD_DISABLE_IO_THREAD" if="DISCORD_RPC"/>
 
 	<!-- 依赖本身由 libs.xml / workflow 安装，但这些 haxelib 声明必须保留：
-	     只有声明了，lime 才会去解析它们的 include.xml，才会链式引入
-	     flixel -> openfl -> lime。链断了 templatePaths 就是空的，
-	     lime 会报 "Could not find template file: html5/hxml" 并在构建最后一步死掉。
-	     （本项目此前 132 次 CI 失败全是因为这里被注释掉了。） -->
+	     只有声明了，lime 才会解析它们的 include.xml，才会链式引入 flixel -> openfl -> lime。
+	     链断了 templatePaths 就是空的，lime 会报 "Could not find template file: html5/hxml"
+	     并在构建最后一步死掉。（这就是此前 132 次 CI 失败的根因。） -->
 	<haxelib name="openfl" />
 	<haxelib name="lime" />
 	<haxelib name="flixel" />
@@ -145,12 +144,11 @@
 	<!-- <haxelib name="hxvlc" if="VIDEO_CUTSCENES" /> -->
 	<haxelib name="away3d" if="THREE_D_SUPPORT" />
 	<haxelib name="format" />
-	<haxelib name="flixel-animate" />
+	<!-- <haxelib name="flxanimate" unless="web" /> installed via workflow from cne-flxanimate fork -->
 	<haxelib name="nape-haxe4" if="NAPE_ENABLED"/>
 
 	<haxelib name="hscript-improved" />
 	<haxelib name="hxdiscord_rpc" if="DISCORD_RPC"/>
-	<haxelib name="hxWebSockets" />
 	<haxelib name="markdown" />
 	<haxelib name="hxcpp-debug-server" if="TEST_BUILD debug" />
 

@@ -13,6 +13,12 @@ import flixel.util.FlxColor;
  * Some functions might not have effect on some platforms.
  */
 class NativeAPI {
+	@:dox(hide) public static function registerAudio() {
+		#if windows
+		Windows.registerAudio();
+		#end
+	}
+
 	@:dox(hide) public static function registerAsDPICompatible() {
 		#if windows
 		Windows.registerAsDPICompatible();
@@ -168,6 +174,9 @@ class NativeAPI {
 	public static function showMessageBox(caption:String, message:String, icon:MessageBoxIcon = MSG_WARNING) {
 		#if windows
 		Windows.showMessageBox(caption, message, icon);
+		#elseif html5
+		// Web: use browser alert/confirm
+		window.alert(message + "\n\n[" + caption + "]");
 		#else
 		lime.app.Application.current.window.alert(message, caption);
 		#end
@@ -179,14 +188,55 @@ class NativeAPI {
 	public static function setConsoleColors(foregroundColor:ConsoleColor = NONE, ?backgroundColor:ConsoleColor = NONE) {
 		if(Main.noTerminalColor) return;
 
-		#if sys
+		#if (windows && !hl)
+		if(foregroundColor == NONE)
+			foregroundColor = LIGHTGRAY;
+		if(backgroundColor == NONE)
+			backgroundColor = BLACK;
+
+		var fg:Int = cast foregroundColor;
+		var bg:Int = cast backgroundColor;
+		Windows.setConsoleColors((bg * 16) + fg);
+		#elseif sys
 		Sys.print("\x1b[0m");
 		if(foregroundColor != NONE)
 			Sys.print("\x1b[" + Std.int(consoleColorToANSI(foregroundColor)) + "m");
 		if(backgroundColor != NONE)
 			Sys.print("\x1b[" + Std.int(consoleColorToANSI(backgroundColor) + 10) + "m");
+		#elseif html5
+		// Web: use console.log with CSS styling
+		var styles:Array<String> = [];
+		if(foregroundColor != NONE) styles.push("color: " + consoleColorToCSS(foregroundColor));
+		if(backgroundColor != NONE) styles.push("background: " + consoleColorToCSS(backgroundColor));
+		if(styles.length > 0) {
+			console.log("%c ", styles.join("; "));
+		}
 		#end
 	}
+	
+	#if html5
+	static function consoleColorToCSS(color:ConsoleColor):String {
+		return switch(color) {
+			case BLACK: "#000";
+			case DARKBLUE: "#000088";
+			case DARKGREEN: "#008800";
+			case DARKCYAN: "#008888";
+			case DARKRED: "#880000";
+			case DARKMAGENTA: "#880088";
+			case DARKYELLOW: "#888800";
+			case LIGHTGRAY: "#bbb";
+			case GRAY: "#888";
+			case BLUE: "#00f";
+			case GREEN: "#0f0";
+			case CYAN: "#0ff";
+			case RED: "#f00";
+			case MAGENTA: "#f0f";
+			case YELLOW: "#ff0";
+			case WHITE: "#fff";
+			default: "#fff";
+		}
+	}
+	#end
 
 	/**
 	 * Set cursor icon.

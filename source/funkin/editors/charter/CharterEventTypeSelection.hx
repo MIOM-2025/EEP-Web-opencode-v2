@@ -1,6 +1,6 @@
 package funkin.editors.charter;
 
-// [web-exclude] 编辑器依赖 sys 同步文件 API / 引用被排除的编辑器类；web 构建整体排除。
+// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
 #if !web
 
 import funkin.backend.system.Conductor;

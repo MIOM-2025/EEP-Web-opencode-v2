@@ -63,7 +63,7 @@ class FlxVideoSprite extends FlxSprite
 		
 		videoElement.addEventListener("loadedmetadata", onLoadedMetadata);
 		videoElement.addEventListener("ended", onEnded);
-		videoElement.addEventListener("error", onVideoError);
+		videoElement.addEventListener("error", onError);
 		videoElement.addEventListener("canplay", onCanPlay);
 		videoElement.addEventListener("playing", onPlaying);
 		videoElement.addEventListener("pause", onPause);
@@ -99,8 +99,7 @@ class FlxVideoSprite extends FlxSprite
 		}
 	}
 
-	// 改名为 onVideoError：下面的 onError 是给外部用的回调属性，两者不能同名
-	function onVideoError(e):Void
+	function onError(e):Void
 	{
 		trace("Video error: " + e);
 		if (_onError != null) _onError(e);
@@ -195,7 +194,7 @@ class FlxVideoSprite extends FlxSprite
 			videoElement.pause();
 			videoElement.removeEventListener("loadedmetadata", onLoadedMetadata);
 			videoElement.removeEventListener("ended", onEnded);
-			videoElement.removeEventListener("error", onVideoError);
+			videoElement.removeEventListener("error", onError);
 			videoElement.removeEventListener("canplay", onCanPlay);
 			videoElement.removeEventListener("playing", onPlaying);
 			videoElement.removeEventListener("pause", onPause);

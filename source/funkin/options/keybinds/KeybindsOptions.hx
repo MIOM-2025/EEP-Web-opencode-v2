@@ -1,6 +1,5 @@
 package funkin.options.keybinds;
 
-import funkin.backend.assets.ModsFolder;
 import flixel.util.FlxColor;
 import haxe.xml.Access;
 using StringTools;
@@ -10,7 +9,9 @@ class KeybindsOptions extends MusicBeatSubstate {
 	public static var instance:KeybindsOptions;
 
 	public function translate(id:String, ?args:Array<Dynamic>)
-		return TU.translate(id, args);
+		return TU.translate("KeybindsOptions." + id, args);
+
+	public var categories:Array<ControlsCategory> = [];
 
 	public var settingCam:FlxCamera;
 
@@ -28,135 +29,126 @@ class KeybindsOptions extends MusicBeatSubstate {
 	];
 	public var camFollow:FlxObject = new FlxObject(0, 0, 2, 2);
 
-	public var categories:Array<ControlsCategory> = [];
-	public static var defaultCategories:Array<ControlsCategory> = [
+	var isSubState:Bool = false;
+
+	public override function create() {
+		categories = [
+			{
+				name: translate("category.notes"),
+				settings: [
+					{
+						sparrowIcon: "game/notes/default",
+						sparrowAnim: "purple0",
+						name: translate("left"),
+						control: 'NOTE_LEFT'
+					},
+					{
+						sparrowIcon: "game/notes/default",
+						sparrowAnim: "blue0",
+						name: translate("down"),
+						control: 'NOTE_DOWN'
+					},
+					{
+						sparrowIcon: "game/notes/default",
+						sparrowAnim: "green0",
+						name: translate("up"),
+						control: 'NOTE_UP'
+					},
+					{
+						sparrowIcon: "game/notes/default",
+						sparrowAnim: "red0",
+						name: translate("right"),
+						control: 'NOTE_RIGHT'
+					},
+				]
+			},
+			{
+				name: translate("category.ui"),
+				settings: [
+					{
+						name: translate("left"),
+						control: 'LEFT'
+					},
+					{
+						name: translate("down"),
+						control: 'DOWN'
+					},
+					{
+						name: translate("up"),
+						control: 'UP'
+					},
+					{
+						name: translate("right"),
+						control: 'RIGHT'
+					},
+					{
+						name: translate("ui.accept"),
+						control: 'ACCEPT'
+					},
+					{
+						name: translate("ui.back"),
+						control: 'BACK'
+					},
+					{
+						name: translate("ui.reset"),
+						control: 'RESET'
+					},
+					{
+						name: translate("ui.pause"),
+						control: 'PAUSE'
+					},
+					{
+						name: translate("ui.changeMode"),
+						control: 'CHANGE_MODE'
+					},
+				]
+			},
 		{
-			name: "category.notes",
+			name: translate("category.volume"),
 			settings: [
 				{
-					sparrowIcon: "game/notes/default",
-					sparrowAnim: "purple0",
-					name: "left",
-					control: 'NOTE_LEFT'
-				},
-				{
-					sparrowIcon: "game/notes/default",
-					sparrowAnim: "blue0",
-					name: "down",
-					control: 'NOTE_DOWN'
-				},
-				{
-					sparrowIcon: "game/notes/default",
-					sparrowAnim: "green0",
-					name: "up",
-					control: 'NOTE_UP'
-				},
-				{
-					sparrowIcon: "game/notes/default",
-					sparrowAnim: "red0",
-					name: "right",
-					control: 'NOTE_RIGHT'
-				},
-			]
-		},
-		{
-			name: "category.ui",
-			settings: [
-				{
-					name: "left",
-					control: 'LEFT'
-				},
-				{
-					name: "down",
-					control: 'DOWN'
-				},
-				{
-					name: "up",
-					control: 'UP'
-				},
-				{
-					name: "right",
-					control: 'RIGHT'
-				},
-				{
-					name: "ui.accept",
-					control: 'ACCEPT'
-				},
-				{
-					name: "ui.back",
-					control: 'BACK'
-				},
-				{
-					name: "ui.reset",
-					control: 'RESET'
-				},
-				{
-					name: "ui.pause",
-					control: 'PAUSE'
-				},
-				{
-					name: "ui.changeMode",
-					control: 'CHANGE_MODE'
-				},
-			]
-		},
-		{
-			name: "category.volume",
-			settings: [
-				{
-					name: "volume.up",
+					name: translate("volume.up"),
 					control: 'VOLUME_UP'
 				},
 				{
-					name: "volume.down",
+					name: translate("volume.down"),
 					control: 'VOLUME_DOWN'
 				},
 				{
-					name: "volume.mute",
+					name: translate("volume.mute"),
 					control: 'VOLUME_MUTE'
 				},
 			]
 		},
-		{
-			name: "category.engine",
-			settings: [
-				{
-					name: "engine.switchMod",
-					control: 'SWITCHMOD'
-				},
-				{
-					name: "engine.fpsCounter",
-					control: 'FPS_COUNTER'
-				},
-			]
-		},
-		{
-			name: "category.developer",
-			devModeOnly: true,
-			settings: [
-				{
-					name: "developer.devMenus",
-					control: 'DEV_ACCESS'
-				},
-				{
-					name: "developer.openConsole",
-					control: 'DEV_CONSOLE'
-				},
-				{
-					name: "developer.reloadState",
-					control: 'DEV_RELOAD'
-				},
-				{
-					name: "developer.openInspector",
-					control: 'DEV_INSPECTOR'
-				},
-			]
-		}
-	];
+			{
+				name: translate("category.engine"),
+				settings: [
+					{
+						name: translate("engine.switchMod"),
+						control: 'SWITCHMOD'
+					},
+				]
+			},
+			{
+				name: translate("category.developer"),
+				devModeOnly: true,
+				settings: [
+					{
+						name: translate("developer.devMenus"),
+						control: 'DEV_ACCESS'
+					},
+					{
+						name: translate("developer.openConsole"),
+						control: 'DEV_CONSOLE'
+					},
+					{
+						name: translate("developer.reloadState"),
+						control: 'DEV_RELOAD'
+					},
+				]
+			}
+		];
 
-	public var isSubState:Bool = false;
-
-	public override function create() {
 		super.create();
 		instance = this;
 
@@ -188,8 +180,6 @@ class KeybindsOptions extends MusicBeatSubstate {
 			FlxG.camera.follow(camFollow, LOCKON, 0.125);
 		}
 
-		for (category in defaultCategories) categories.push(category);
-
 		var customCategories = loadCustomCategories();
 		for (i in customCategories) categories.push(i);
 
@@ -198,24 +188,18 @@ class KeybindsOptions extends MusicBeatSubstate {
 			if (category.devModeOnly && !Options.devMode) continue;
 
 			k++;
-			var translationPrefix:String = (category.custom != null) ? '' : 'KeybindsOptions.';
-
-			var categoryToTranslate:String = translationPrefix + category.name;
-			var translatedCategory:String = TU.exists(categoryToTranslate) ? translate(categoryToTranslate) : category.name;
-			var title = new Alphabet(0, k * 75, translatedCategory, "bold");
+			var title = new Alphabet(0, k * 75, category.name, "bold");
 			title.screenCenter(X);
 			add(title);
 
 			k++;
-			for (e in category.settings) {
+			for(e in category.settings) {
 				var sparrowIcon:String = null;
 				var sparrowAnim:String = null;
 				if (e.sparrowIcon != null) sparrowIcon = e.sparrowIcon;
 				if (e.sparrowAnim != null) sparrowAnim = e.sparrowAnim;
 
-				var nameToTranslate:String = translationPrefix + e.name;
-				var translatedName:String = TU.exists(nameToTranslate) ? translate(nameToTranslate) : e.name;
-				var text = new KeybindSetting(100, k * 75, translatedName, e.control, sparrowIcon, sparrowAnim, e.custom == null ? false : e.custom);
+				var text = new KeybindSetting(100, k * 75, e.name, e.control, sparrowIcon, sparrowAnim, e.custom == null ? false : e.custom);
 				if (!isSubState)
 					text.bind1.color = text.bind2.color = FlxColor.BLACK;
 				alphabets.add(text);
@@ -225,6 +209,11 @@ class KeybindsOptions extends MusicBeatSubstate {
 		add(alphabets);
 		add(camFollow);
 
+		addTouchPad('LEFT_FULL', 'B');
+		addTouchPadCamera();
+		#if TOUCH_CONTROLS 
+		touchPad.buttonB.y = 2;
+		#end
 		FlxG.sound.volumeUpKeys = [];
 		FlxG.sound.volumeDownKeys = [];
 		FlxG.sound.muteKeys = [];
@@ -270,7 +259,7 @@ class KeybindsOptions extends MusicBeatSubstate {
 				return;
 			}
 
-			if (controls.ACCEPT && !skipThisFrame) {
+			if (FlxG.keys.justPressed.ENTER && !skipThisFrame) {
 				if (alphabets.members[curSelected] != null) {
 					canSelect = false;
 					CoolUtil.playMenuSFX(CONFIRM);
@@ -307,9 +296,9 @@ class KeybindsOptions extends MusicBeatSubstate {
 			alphabet.p2Selected = p2Selected;
 			alphabet.alpha = 1;
 			var minH = FlxG.height / 2;
-			var maxH = alphabets.members[alphabets.length-1].y + alphabets.members[alphabets.length-1].height - (FlxG.height / 2) + 75;
+			var maxH = alphabets.members[alphabets.length-1].y + alphabets.members[alphabets.length-1].height - (FlxG.height / 2);
 			if (minH < maxH)
-				camFollow.setPosition(FlxG.width / 2, CoolUtil.bound(alphabet.y + (alphabet.height / 2), minH, maxH));
+				camFollow.setPosition(FlxG.width / 2, CoolUtil.bound(alphabet.y + (alphabet.height / 2) - 35, minH, maxH));
 			else
 				camFollow.setPosition(FlxG.width / 2, FlxG.height / 2);
 		}
@@ -318,48 +307,39 @@ class KeybindsOptions extends MusicBeatSubstate {
 	public function loadCustomCategories() {
 		var customCategories:Array<ControlsCategory> = [];
 
-		var filePaths:Array<String> = [];
-		for (modName in ModsFolder.getLoadedMods()) {
-			var folder = Paths.xml('config/controls/LIB_$modName');
+		var xmlPath = Paths.xml("config/controls");
+		for(source in [funkin.backend.assets.AssetSource.SOURCE, funkin.backend.assets.AssetSource.MODS]) {
+			if (Paths.assetsTree.existsSpecific(xmlPath, "TEXT", source)) {
+				var access:Access = null;
+				try {
+					access = new Access(Xml.parse(Paths.assetsTree.getSpecificAsset(xmlPath, "TEXT", source)).firstElement());
+				} catch(e) {
+					Logs.trace('Error while parsing controls.xml: ${Std.string(e)}', ERROR);
+				}
 
-			if (Assets.exists(folder)) filePaths.push(folder);
-		}
+				if (access != null) {
+					for (category in access.elements) {
+						if (!category.has.name) continue;
 
-		//Logs.trace("Found " + filePaths.length + " custom controls");
-		//for(i in filePaths) Logs.trace(i);
+						var cat:ControlsCategory = {
+							name: category.getAtt("name"),
+							settings: []
+						};
 
-		for(source in filePaths) {
-			var access:Access = null;
-
-			try {
-				access = new Access(Xml.parse(Assets.getText(source)).firstElement());
-			} catch(e) {
-				Logs.trace('Error while parsing controls.xml: ${Std.string(e)}', ERROR);
-			}
-
-			if (access != null) {
-				for (category in access.elements) {
-					if (!category.has.name) continue;
-
-					var cat:ControlsCategory = {
-						name: category.getAtt("name"),
-						custom: true,
-						settings: []
-					};
-
-					for (control in category.elements) {
-						if (control.has.menuName && control.has.saveName) {
-							cat.settings.push({
-								name: control.getAtt("menuName"),
-								control: control.getAtt("saveName"),
-								custom: true,
-								sparrowIcon: control.getAtt("menuIcon").getDefault(null),
-								sparrowAnim: control.getAtt("menuAnim").getDefault(null)
-							});
+						for (control in category.elements) {
+							if (control.has.menuName && control.has.saveName) {
+								cat.settings.push({
+									name: control.getAtt("menuName"),
+									control: control.getAtt("saveName"),
+									custom: true,
+									sparrowIcon: control.getAtt("menuIcon").getDefault(null),
+									sparrowAnim: control.getAtt("menuAnim").getDefault(null)
+								});
+							}
 						}
-					}
 
-					customCategories.push(cat);
+						customCategories.push(cat);
+					}
 				}
 			}
 		}
@@ -379,5 +359,4 @@ typedef ControlsCategory = {
 	var name:String;
 	var settings:Array<KeybindSettingData>;
 	var ?devModeOnly:Bool;
-	var ?custom:Bool;
 }

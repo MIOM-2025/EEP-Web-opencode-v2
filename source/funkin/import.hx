@@ -12,6 +12,8 @@ import funkin.options.Options;
 import funkin.game.PlayState;
 import funkin.backend.scripting.EventManager;
 
+import mobile.funkin.backend.utils.StorageUtil;
+
 import openfl.utils.Assets;
 
 import flixel.FlxSprite;
@@ -32,8 +34,4 @@ import flixel.group.FlxSpriteGroup.FlxTypedSpriteGroup;
 
 using StringTools;
 using funkin.backend.utils.CoolUtil;
-
-#if IMGUI_ENABLED
-import lime.tools.imgui.*;
-#end
 #end

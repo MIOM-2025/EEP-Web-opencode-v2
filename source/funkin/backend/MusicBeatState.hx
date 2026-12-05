@@ -1,6 +1,5 @@
 package funkin.backend;
 
-import flixel.FlxBasic;
 import flixel.FlxState;
 import flixel.FlxSubState;
 import funkin.backend.scripting.DummyScript;
@@ -14,6 +13,15 @@ import funkin.backend.system.framerate.Framerate;
 import funkin.backend.system.interfaces.IBeatReceiver;
 import funkin.backend.system.interfaces.IBeatCancellableReceiver;
 import funkin.options.PlayerSettings;
+#if TOUCH_CONTROLS
+import mobile.funkin.backend.utils.MobileData;
+import mobile.objects.Hitbox;
+import mobile.objects.TouchPad;
+import flixel.FlxCamera;
+import flixel.util.FlxDestroyUtil;
+import mobile.objects.MobileControls;
+import mobile.objects.IMobileControls;
+#end
 
 /**
  * Base class for all the states.
@@ -115,6 +123,93 @@ class MusicBeatState extends FlxState implements IBeatCancellableReceiver
 		return PlayerSettings.player1.controls;
 	inline function get_controlsP2():Controls
 		return PlayerSettings.player2.controls;
+		
+	#if TOUCH_CONTROLS
+	public var touchPad:TouchPad;
+	public var mobileControls:IMobileControls;
+	public var mobileControlsCam:FlxCamera;
+	public var tpadCam:FlxCamera;
+	#end
+
+	public function addTouchPad(DPad:String, Action:String)
+	{
+		#if TOUCH_CONTROLS
+		touchPad = new TouchPad(DPad, Action);
+		add(touchPad);
+		#end
+	}
+
+	public function removeTouchPad():Void
+	{
+		#if TOUCH_CONTROLS
+		if (touchPad != null)
+		{
+			remove(touchPad);
+			touchPad = FlxDestroyUtil.destroy(touchPad);
+		}
+
+		if(tpadCam != null)
+		{
+			FlxG.cameras.remove(tpadCam);
+			tpadCam = FlxDestroyUtil.destroy(tpadCam);
+		}
+		#end
+	}
+
+	public function addMobileControls(defaultDrawTarget:Bool = false):Void
+	{
+		#if TOUCH_CONTROLS
+		switch (MobileData.mode)
+		{
+			case 0: // RIGHT_FULL
+				mobileControls = new TouchPad('RIGHT_FULL', 'NONE');
+			case 1: // LEFT_FULL
+				mobileControls = new TouchPad('LEFT_FULL', 'NONE');
+			case 2: // CUSTOM
+				mobileControls = MobileData.getTouchPadCustom(new TouchPad('RIGHT_FULL', 'NONE'));
+			case 3: // HITBOX
+				mobileControls = new Hitbox();
+		}
+
+		mobileControlsCam = new FlxCamera();
+		mobileControlsCam.bgColor.alpha = 0;
+		FlxG.cameras.add(mobileControlsCam, defaultDrawTarget);
+
+		mobileControls.instance.cameras = [mobileControlsCam];
+		mobileControls.instance.visible = false;
+		add(mobileControls.instance);
+		#end
+	}
+
+	public function removeMobileControls()
+	{
+		#if TOUCH_CONTROLS
+		if (mobileControls != null)
+		{
+			remove(mobileControls.instance);
+			mobileControls.instance = FlxDestroyUtil.destroy(mobileControls.instance);
+			mobileControls = null;
+		}
+
+		if (mobileControlsCam != null)
+		{
+			FlxG.cameras.remove(mobileControlsCam);
+			mobileControlsCam = FlxDestroyUtil.destroy(mobileControlsCam);
+		}
+		#end
+	}
+
+	public function addTouchPadCamera(?defaultDrawTarget:Bool = false) {
+		#if TOUCH_CONTROLS
+		if (touchPad != null)
+		{
+			tpadCam = new FlxCamera();
+			tpadCam.bgColor.alpha = 0;
+			FlxG.cameras.add(tpadCam, defaultDrawTarget);
+			touchPad.cameras = [tpadCam];
+		}
+		#end
+	}
 
 	public function new(scriptsAllowed:Bool = true, ?scriptName:String) {
 		super();
@@ -141,6 +236,15 @@ class MusicBeatState extends FlxState implements IBeatCancellableReceiver
 					script.remappedNames.set(script.fileName, '$i:${script.fileName}');
 					stateScripts.add(script);
 					script.load();
+					stateScripts.set('setTouchPadMode', function(DPadMode:String, ActionMode:String, ?addCamera = false){
+						#if TOUCH_CONTROLS
+						if(touchPad == null) return;
+						removeTouchPad();
+						addTouchPad(DPadMode, ActionMode);
+						if(addCamera)
+							addTouchPadCamera();
+						#end
+					});
 				}
 			}
 			#if EXPERMENTAL_SCRIPT_RELOADING
@@ -152,9 +256,9 @@ class MusicBeatState extends FlxState implements IBeatCancellableReceiver
 	public override function tryUpdate(elapsed:Float):Void
 	{
 		if (persistentUpdate || subState == null) {
-			callOne("preUpdate", elapsed);
+			call("preUpdate", [elapsed]);
 			update(elapsed);
-			callOne("postUpdate", elapsed);
+			call("postUpdate", [elapsed]);
 		}
 
 		if (_requestSubStateReset) {
@@ -223,68 +327,38 @@ class MusicBeatState extends FlxState implements IBeatCancellableReceiver
 		return defaultVal;
 	}
 
-	public function callOne(name:String, arg:Dynamic, ?defaultVal:Dynamic):Dynamic {
-		// calls the function on the assigned script with a single argument
-		if(stateScripts != null)
-			return stateScripts.callOne(name, arg);
-		return defaultVal;
-	}
-
 	public function event<T:CancellableEvent>(name:String, event:T):T {
 		if(stateScripts != null)
-			stateScripts.event(name, event);
+			stateScripts.call(name, [event]);
 		return event;
 	}
 
+	public static function getState():MusicBeatState
+		return cast (FlxG.state, MusicBeatState);
+
 	override function update(elapsed:Float)
 	{
-		callOne("update", elapsed);
+		call("update", [elapsed]);
 
 		super.update(elapsed);
 	}
 
-	@:noCompletion private var __beatReceivers:Array<IBeatReceiver> = [];
-	@:noCompletion private var __beatReceiversDirty:Bool = true;
-	@:noCompletion private var __lastMemberLength:Int = -1;
-
-	function __refreshBeatReceivers():Void {
-		__beatReceiversDirty = false;
-		__lastMemberLength = members.length;
-		__beatReceivers.resize(0);
-		for (e in members)
-			if (e != null && e is IBeatReceiver)
-				__beatReceivers.push(cast e);
-	}
-
-	override function onMemberAdd(member:FlxBasic):Void {
-		super.onMemberAdd(member);
-		__beatReceiversDirty = true;
-	}
-
-	override function onMemberRemove(member:FlxBasic):Void {
-		super.onMemberRemove(member);
-		__beatReceiversDirty = true;
-	}
-
 	@:dox(hide) public function stepHit(curStep:Int):Void
 	{
-		if (__beatReceiversDirty || members.length != __lastMemberLength) __refreshBeatReceivers();
-		for(e in __beatReceivers) e.stepHit(curStep);
-		callOne("stepHit", curStep);
+		for(e in members) if (e != null && e is IBeatReceiver) ({var _:IBeatReceiver=cast e;_;}).stepHit(curStep);
+		call("stepHit", [curStep]);
 	}
 
 	@:dox(hide) public function beatHit(curBeat:Int):Void
 	{
-		if (__beatReceiversDirty || members.length != __lastMemberLength) __refreshBeatReceivers();
-		for(e in __beatReceivers) e.beatHit(curBeat);
-		callOne("beatHit", curBeat);
+		for(e in members) if (e != null && e is IBeatReceiver) ({var _:IBeatReceiver=cast e;_;}).beatHit(curBeat);
+		call("beatHit", [curBeat]);
 	}
 
 	@:dox(hide) public function measureHit(curMeasure:Int):Void
 	{
-		if (__beatReceiversDirty || members.length != __lastMemberLength) __refreshBeatReceivers();
-		for(e in __beatReceivers) e.measureHit(curMeasure);
-		callOne("measureHit", curMeasure);
+		for(e in members) if (e != null && e is IBeatReceiver) ({var _:IBeatReceiver=cast e;_;}).measureHit(curMeasure);
+		call("measureHit", [curMeasure]);
 	}
 
 	/**
@@ -322,6 +396,10 @@ class MusicBeatState extends FlxState implements IBeatCancellableReceiver
 	}
 
 	public override function destroy() {
+		#if TOUCH_CONTROLS
+		removeTouchPad();
+		removeMobileControls();
+		#end
 		super.destroy();
 		graphicCache.destroy();
 		call("destroy");

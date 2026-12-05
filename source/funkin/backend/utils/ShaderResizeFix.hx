@@ -2,22 +2,37 @@ package funkin.backend.utils;
 
 import openfl.display.Sprite;
 
-// DEPRECATED, Done automatically in cne-openfl openfl.display.DisplayObjectRenderer
 final class ShaderResizeFix {
-	public static var doResizeFix:Bool = false;
+	public static var doResizeFix:Bool = true;
 
-	public static function init() {}
+	public static function init() {
+		FlxG.signals.gameResized.add((w:Int, h:Int) -> {fixSpritesShadersSizes();});
+	}
 
-	public inline static function fixSpritesShadersSizes() {}
+	public inline static function fixSpritesShadersSizes() {
+		if (!doResizeFix) return;
 
-	public inline static function fixSpriteShaderSize(sprite:Sprite)
-	@:privateAccess {
+		fixSpriteShaderSize(Main.instance);
+		if (FlxG.game != null) fixSpriteShaderSize(FlxG.game);
+
+		if (FlxG.cameras == null) return;
+		for (cam in FlxG.cameras.list) {
+			@:privateAccess
+			if (cam != null && (cam._filters != null && cam._filters.length > 0))
+				fixSpriteShaderSize(cam.flashSprite);
+		}
+	}
+
+	public inline static function fixSpriteShaderSize(sprite:Sprite) // Shout out to Ne_Eo for bringing this to my attention
+	{
 		if (sprite == null) return;
 
-		sprite.__cacheBitmap = null;
-		sprite.__cacheBitmapData = null;
-		sprite.__cacheBitmapData2 = null;
-		sprite.__cacheBitmapData3 = null;
-		sprite.__cacheBitmapColorTransform = null;
+		@:privateAccess {
+			sprite.__cacheBitmap = null;
+			sprite.__cacheBitmapData = null;
+			sprite.__cacheBitmapData2 = null;
+			sprite.__cacheBitmapData3 = null;
+			sprite.__cacheBitmapColorTransform = null;
+		}
 	}
 }
