@@ -243,7 +243,7 @@ class Chart {
 		/**
 		 * Set defaults on strum lines
 		*/
-		for(strumLine in base.strumLines) {
+		for(strumLine in cast(base.strumLines, Array<Dynamic>)) {
 			if(strumLine.keyCount == null)
 				strumLine.keyCount = 4;
 		}

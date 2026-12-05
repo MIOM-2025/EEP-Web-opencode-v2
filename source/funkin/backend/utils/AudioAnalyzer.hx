@@ -117,8 +117,9 @@ final class AudioAnalyzer {
 	static var __freqImags:Array<Array<Float>> = [];
 	#if (target.threaded)
 	static var __mutex:Mutex = new Mutex();
-	static var __freqCalculating:Int = 0;
 	#end
+	// 使用处没有全都包在 target.threaded 里，所以这个计数器必须无条件存在
+	static var __freqCalculating:Int = 0;
 
 	/**
 	 * Gets frequencies from the samples.
@@ -470,7 +471,7 @@ final class AudioAnalyzer {
 	}
 
 	inline function __readData(startPos:Float, endPos:Float, callback:AudioAnalyzerCallback) {
-		var pos = Math.floor(startPos * __toBits), end = Math.min(Math.floor(endPos * __toBits), buffer.data.buffer.length), c = 0;
+		var pos = Math.floor(startPos * __toBits), end = Math.min(Math.floor(endPos * __toBits), (untyped buffer.data.buffer.length : Int)), c = 0;
 		pos -= pos % __sampleSize;
 		end -= end % __sampleSize;
 
