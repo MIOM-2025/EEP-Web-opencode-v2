@@ -1,8 +1,5 @@
 package funkin.backend.scripting.events.gameplay;
 
-// [web-exclude] 官方新增功能，依赖本项目 libs.xml 未引入的库 / web 下用不到；仅 web 构建排除，文件保留。
-#if !web
-
 import flixel.math.FlxPoint;
 import flixel.tweens.FlxTween;
 
@@ -97,4 +94,3 @@ final class RatingsShowEvent extends CancellableEvent
 	 */
 	public var tween:Null<FlxTween>;
 }
-#end

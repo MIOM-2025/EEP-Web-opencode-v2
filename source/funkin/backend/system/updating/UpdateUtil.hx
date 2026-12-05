@@ -51,7 +51,7 @@ class UpdateUtil {
 
 	public static function getNameOfUpdateExecutable():String
 	{
-		// 三个独立 #if 在 html5 下全为假 -> 空表达式 -> Expected expression。改成 #elseif 链加兜底。
+		// 三个独立 #if 在 html5 下全为假 -> 空表达式。改 #elseif 链 + 兜底。
 		var target:String = #if windows "windows.exe" #elseif mac "mac" #elseif linux "linux" #else "web" #end;
 		return 'update-${target}';
 	}

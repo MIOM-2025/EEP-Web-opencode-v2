@@ -2,7 +2,7 @@ package funkin.backend;
 
 #if web
 /** web 空壳：原来覆盖 drawLimb 是给原生渲染做的修复；web 下沿用 flxanimate 原实现即可。 */
-class FlxAnimate extends flxanimate.FlxAnimate {}
+class FlxAnimate extends animate.FlxAnimate {}
 #else
 
 import flixel.graphics.frames.FlxFrame;
@@ -11,7 +11,7 @@ import flixel.math.FlxMatrix;
 import openfl.display.BlendMode;
 import openfl.geom.ColorTransform;
 
-class FlxAnimate extends flxanimate.FlxAnimate {
+class FlxAnimate extends animate.FlxAnimate {
 	static var rMatrix = new FlxMatrix();
 
 	override function drawLimb(limb:FlxFrame, _rMatrix:FlxMatrix, ?colorTransform:ColorTransform, ?blendMode:BlendMode)
@@ -66,7 +66,7 @@ class FlxAnimate extends flxanimate.FlxAnimate {
 			}
 			else
 			{
-				rMatrix.concat(@:privateAccess flxanimate.FlxAnimate._skewMatrix);
+				rMatrix.concat(@:privateAccess animate.FlxAnimate._skewMatrix);
 			}
 
 			_point.addPoint(origin);

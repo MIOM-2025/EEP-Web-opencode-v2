@@ -1,7 +1,9 @@
 package funkin.backend.system.macros;
 
 #if macro
+#if sys
 import sys.io.File;
+#end
 import haxe.macro.ComplexTypeTools;
 import haxe.macro.Printer;
 import haxe.macro.Expr.Position;

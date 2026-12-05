@@ -4,7 +4,9 @@ package funkin.backend.system.macros;
 import haxe.macro.Context;
 import haxe.macro.Expr;
 import haxe.io.Path;
+#if sys
 import sys.io.File;
+#end
 #end
 
 class StringMacro {

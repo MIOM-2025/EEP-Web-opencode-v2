@@ -1,6 +1,6 @@
 package funkin.backend.utils;
 
-// import 必须在所有声明之前：非 threaded 目标下 #else 的 typedef 会生效。
+// import 必须在声明之前：非 threaded 目标下 #else 的 typedef 会生效。
 #if !macro
 import funkin.backend.system.Logs;
 #end
