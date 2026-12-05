@@ -9,12 +9,8 @@ import lime.utils.Assets as LimeAssets;
 import lime.utils.Bytes;
 
 #if MOD_SUPPORT
-#if sys
 import sys.FileStat;
-#end
-#if sys
 import sys.FileSystem;
-#end
 #end
 
 using StringTools;

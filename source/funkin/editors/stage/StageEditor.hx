@@ -1,6 +1,6 @@
 package funkin.editors.stage;
 
-// [web-exclude] 引用被 web 排除的编辑器类；整体排除。
+// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
 #if !web
 
 import flixel.math.FlxAngle;

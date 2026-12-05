@@ -1,9 +1,7 @@
 package funkin.backend.scripting;
 
 #if ALLOW_MULTITHREADING
-#if sys
 import sys.thread.Thread;
-#end
 #end
 
 import hscript.IHScriptCustomBehaviour;

@@ -1,9 +1,7 @@
 package funkin.backend.system;
 
 #if MOD_SUPPORT
-#if sys
 import sys.FileSystem;
-#end
 #end
 import flixel.FlxState;
 #if (mobile && !html5)

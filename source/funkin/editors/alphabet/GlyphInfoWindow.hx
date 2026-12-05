@@ -1,5 +1,8 @@
 package funkin.editors.alphabet;
 
+// [web-exclude] 字母编辑器，web 构建下整体排除。
+#if !web
+
 import flixel.math.FlxAngle;
 
 class GlyphInfoWindow extends UIWindow {
@@ -298,3 +301,4 @@ class GlyphInfoWindow extends UIWindow {
 		return AlphabetEditor.instance.curSelectedData;
 	}
 }
+#end

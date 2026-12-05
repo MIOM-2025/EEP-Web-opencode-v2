@@ -7,12 +7,8 @@ import lime.text.Font;
 import lime.utils.Bytes;
 
 #if MOD_SUPPORT
-#if sys
 import sys.FileStat;
-#end
-#if sys
 import sys.FileSystem;
-#end
 #end
 
 using StringTools;

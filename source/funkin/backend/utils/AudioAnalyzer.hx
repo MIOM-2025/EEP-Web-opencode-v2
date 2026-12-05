@@ -2,7 +2,9 @@ package funkin.backend.utils;
 
 import flixel.sound.FlxSound;
 import lime.media.AudioBuffer;
+#if !html5
 import lime.utils.ArrayBufferView.ArrayBufferIO;
+#end
 import lime.utils.ArrayBuffer;
 
 #if (lime_cffi && lime_vorbis)
@@ -32,6 +34,22 @@ final class AudioAnalyzer {
 	 * @return Byte from the audio buffer with specified position.
 	 */
 	public static function getByte(buffer:ArrayBuffer, position:Int, wordSize:Int):Int {
+		#if html5
+		// web 上没有 lime 的 ArrayBufferIO（lime.utils.ArrayBufferView 在 js 上被
+		// js.lib.ArrayBufferView 覆盖），这里用 ArrayBuffer.get 手工拼。
+		if (wordSize == 2) {
+			var v = buffer.get(position) | (buffer.get(position + 1) << 8);
+			return (v & 0x8000 != 0) ? v - 0x10000 : v;
+		} else if (wordSize == 3) {
+			var b = buffer.get(position) | (buffer.get(position + 1) << 8) | (buffer.get(position + 2) << 16);
+			if (b & 0x800000 != 0) return b - 0x1000000;
+			return b;
+		} else if (wordSize == 4) {
+			return buffer.get(position) | (buffer.get(position + 1) << 8) | (buffer.get(position + 2) << 16) | (buffer.get(position + 3) << 24);
+		} else {
+			return buffer.get(position) - 128;
+		}
+		#else
 		if (wordSize == 2) return inline ArrayBufferIO.getInt16(buffer, position);
 		else if (wordSize == 3) {
 			var b = inline ArrayBufferIO.getUint16(buffer, position) | (buffer.get(position + 2) << 16);
@@ -40,6 +58,7 @@ final class AudioAnalyzer {
 		}
 		else if (wordSize == 4) return inline ArrayBufferIO.getInt32(buffer, position);
 		else return inline ArrayBufferIO.getUint8(buffer, position) - 128;
+		#end
 	}
 
 	/**

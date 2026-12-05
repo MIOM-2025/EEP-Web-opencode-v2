@@ -1,5 +1,8 @@
 package funkin.editors.alphabet;
 
+// [web-exclude] 字母编辑器，web 构建下整体排除。
+#if !web
+
 import flixel.math.FlxPoint;
 import flixel.util.FlxColor;
 import funkin.backend.system.framerate.Framerate;
@@ -582,3 +585,4 @@ class ComponentButton extends UIButton {
 		deleteIcon.y = deleteButton.y + 8;
 	}
 }
+#end

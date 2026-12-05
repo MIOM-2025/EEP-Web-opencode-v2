@@ -22,9 +22,7 @@ import openfl.utils.AssetLibrary;
 import lime.system.System as LimeSystem;
 
 #if (ALLOW_MULTITHREADING && !html5)
-#if sys
 import sys.thread.Thread;
-#end
 #end
 
 class Main extends Sprite

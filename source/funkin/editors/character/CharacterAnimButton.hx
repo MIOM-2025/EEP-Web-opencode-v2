@@ -1,6 +1,6 @@
 package funkin.editors.character;
 
-// [web-exclude] 角色编辑器部件；且类型里用了被 web 排除的 flxanimate 符号类型。
+// [web-exclude] 类型里用到被 web 排除的 flxanimate 符号类型；整个文件在 web 下排除。
 #if !web
 
 import flixel.text.FlxText.FlxTextFormat;

@@ -14,12 +14,16 @@ class Charter extends funkin.editors.ui.UIState
 	public static var startHere:Bool = false;
 	public static var startTime:Float = 0;
 
-	public var leftEventsGroup:Dynamic = null;
-	public var rightEventsGroup:Dynamic = null;
+	// 用结构类型而不是 Dynamic：Conductor.mapCharterBPMChanges 会对 .members 做 concat/sort，
+	// 用 Dynamic 会让下游推断成空结构而报 "has no field events"。
+	public var leftEventsGroup:{ var members:Array<Dynamic>; } = null;
+	public var rightEventsGroup:{ var members:Array<Dynamic>; } = null;
 
 	public static function saveEverything(?unused:Bool = false):Void {}
 	public function __clearStatics():Void {}
-	public function new(?a:Dynamic, ?b:Dynamic, ?c:Dynamic, ?d:Dynamic) {}
+	public function new(?a:Dynamic, ?b:Dynamic, ?c:Dynamic, ?d:Dynamic) {
+		super();
+	}
 }
 
 typedef CharterUndos = { var unsaved:Bool; }
