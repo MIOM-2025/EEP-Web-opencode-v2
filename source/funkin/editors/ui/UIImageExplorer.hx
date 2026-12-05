@@ -1,5 +1,8 @@
 package funkin.editors.ui;
 
+// [web-exclude] 引用被 web 排除的编辑器类；整体排除。
+#if !web
+
 // 图片浏览器：整个依赖 sys 的同步文件 API（FileSystem / File / Sys.getCwd），
 // HTML5 上没有这些东西。web 构建下整文件排除（#if 必须在 package 之后）。
 #if !web
@@ -392,4 +395,5 @@ class UIImageExplorer extends UIFileExplorer {
 		super.destroy();
 	}
 }
+#end
 #end

@@ -1,5 +1,8 @@
 package funkin.editors.charter;
 
+// [web-exclude] 引用被 web 排除的编辑器类；整体排除。
+#if !web
+
 class CharterDeleteAnim extends CharterNote {
 	public var garbageIcon:FlxSprite;
 	public var garbageCircle:FlxSprite;
@@ -137,3 +140,4 @@ class CharterDeleteAnim extends CharterNote {
 		__mousePos.put();
 	}
 }
+#end
