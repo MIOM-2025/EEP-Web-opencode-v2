@@ -1,25 +1,24 @@
 package funkin.editors.ui;
 
-// [web-exclude] 引用被 web 排除的编辑器类；整体排除。
-#if !web
-
-// 图片浏览器：整个依赖 sys 的同步文件 API（FileSystem / File / Sys.getCwd），
-// HTML5 上没有这些东西。web 构建下整文件排除（#if 必须在 package 之后）。
+// [web-exclude] HTML5 无 sys 同步文件 API / 引用被排除的编辑器类；整体排除。
 #if !web
 
 import flixel.util.typeLimit.OneOfTwo;
 import flixel.text.FlxText.FlxTextFormat;
 import flixel.text.FlxText.FlxTextFormatMarkerPair;
-#if !web
-import flxanimate.data.SpriteMapData.AnimateAtlas;
-#end
 import flixel.graphics.frames.FlxFramesCollection;
 import haxe.Json;
 import haxe.io.Bytes;
 import haxe.io.Path;
 import openfl.display.BitmapData;
+#if sys
 import sys.FileSystem;
+#end
+#if sys
 import sys.io.File;
+#end
+import animate.FlxAnimateJson;
+import funkin.backend.assets.ModsFolder;
 
 using StringTools;
 using funkin.backend.utils.BitmapUtil;
@@ -47,11 +46,14 @@ class UIImageExplorer extends UIFileExplorer {
 	inline function translate(id:String, ?args:Array<Dynamic>)
 		return TU.translate("uiImageExplorer." + id, args);
 
-	public function new(x:Float, y:Float, image:String, ?w:Int, ?h:Int, ?onFile:(String, Bytes)->Void, ?directory:String = "images") {
-		super(x, y, w, h, "png, jpg", function (filePath, file) {
+	public function new(x:Float, y:Float, image:String, ?w:Int, ?h:Int, ?onFile:(String, Bytes)->Void, ?directory:String = "images", ?maxSize:FlxPoint) {
+		super(x, y, w, h, Flags.IMAGE_EXTS, function (filePath, file) {
 			if (filePath != null && file != null) uploadImage(filePath, file);
 			if (onFile != null) onFile(filePath, file);
 		});
+
+		if(maxSize != null)
+			this.maxSize = maxSize;
 		
 		deleteButton.bWidth = 26;
 		deleteButton.bHeight = 26;
@@ -69,13 +71,15 @@ class UIImageExplorer extends UIFileExplorer {
 		directoryBG.members.push(directoryTextBox);
 
 		if (image != null) {
-			var fullImagePath:String = '${Path.normalize(Sys.getCwd())}/${Paths.image(image)}'.replace('/', '\\');
-			var noExt = Path.withoutExtension(fullImagePath);
-			if (FileSystem.exists('$noExt\\spritemap1.png'))
-				fullImagePath = '$noExt\\spritemap1.png';
-	
+			var imagePath:String = Paths.image(image);
+			var noExt = Path.withoutExtension(imagePath);
+			if (Paths.assetsTree.getPath('$noExt\\spritemap1.png') != null)
+				imagePath = '$noExt\\spritemap1.png';
+			
+			var fullImagePath:String = '${Path.normalize(Sys.getCwd())}/${Paths.assetsTree.getPath(imagePath)}'.replace('\\', '/');
 			if (FileSystem.exists(fullImagePath))
 				loadFile(fullImagePath);
+				
 		}
 
 		allowDirectories = CoolUtil.isMapEmpty(imageFiles); __firstLoad = false;
@@ -128,17 +132,15 @@ class UIImageExplorer extends UIFileExplorer {
 			files = FileSystem.readDirectory(directoryPath);
 			var hasAnimationJson:Bool = false;
 			var foundSpritemapJson:Bool = false;
-#if !web
 			for(file in files) {
 				if(SPRITEMAP_JSON_REGEX.match(file)) {
 					var content:String = CoolUtil.removeBOM(File.getContent(Path.join([directoryPath, file])));
-					var json:AnimateAtlas = Json.parse(content);
+					var json:SpritemapJson = Json.parse(content);
 					if(json.meta.image.toLowerCase() == fileName.toLowerCase())
 						foundSpritemapJson = true;
 				} else if(file == "Animation.json")
 					hasAnimationJson = true;
 
-#end
 				if(hasAnimationJson && foundSpritemapJson) {
 					isAtlas = true;
 					break;
@@ -153,13 +155,12 @@ class UIImageExplorer extends UIFileExplorer {
 			// this doesn't check for gaps in the numbering
 			for(file in files)
 				if(SPRITEMAP_JSON_REGEX.match(file))
-#if !web
 					spritemaps.push(file);
 
 			spritemaps.sort(Reflect.compare);
 			for(spritemap in spritemaps) {
 				var content:String = CoolUtil.removeBOM(File.getContent(Path.join([directoryPath, spritemap])));
-				var json:AnimateAtlas = Json.parse(content);
+				var json:SpritemapJson = Json.parse(content);
 				var imageToFind:String = json.meta.image.toLowerCase();
 				for(file in files) {
 					// lowercase since windows does case insensitive stuff, so we use lowercase to match behavior on mac and linux
@@ -169,7 +170,6 @@ class UIImageExplorer extends UIFileExplorer {
 						break;
 					}
 				}
-#end
 			}
 
 			if(spritemapImages.length == 0)
@@ -179,7 +179,7 @@ class UIImageExplorer extends UIFileExplorer {
 		// GATHER ANIMATIONS/DATA FILES!!!
 		var frames:FlxFramesCollection = null;
 		if (isAtlas) {
-			var dataPath:String = '$directoryPath/Animation.json'.replace('/', '\\');
+			var dataPath:String = '$directoryPath/Animation.json'.replace('\\', '/');
 
 			if (FileSystem.exists(dataPath)) {
 				var dataPathFile:String = File.getContent(dataPath);
@@ -216,7 +216,17 @@ class UIImageExplorer extends UIFileExplorer {
 				var info = FileSystem.stat(spritemapPath);
 				size += info.size;
 
-				spritemapPath = spritemapPath.replace('/', '\\');
+				spritemapPath = spritemapPath.replace('\\', '/');
+				imageFiles.set(Path.withoutDirectory(spritemapPath), sys.io.File.getBytes(spritemapPath));
+			}
+
+			for (spritemap in spritemaps) {
+				var spritemapPath:String = Path.join([directoryPath, spritemap]);
+
+				var info = FileSystem.stat(spritemapPath);
+				size += info.size;
+
+				spritemapPath = spritemapPath.replace('\\', '/');
 				imageFiles.set(Path.withoutDirectory(spritemapPath), sys.io.File.getBytes(spritemapPath));
 			}
 
@@ -308,6 +318,26 @@ class UIImageExplorer extends UIFileExplorer {
 		members.push(directoryBG); __firstLoad = false;
 	}
 
+	override function updateButtonsPos(){
+		super.updateButtonsPos();
+		directoryBG.follow(this,0,0);
+		directoryTextBox.follow(this, 0, 8+12+4);
+		directoryTextBoxLabel.follow(directoryBG, 8,6);
+		
+		if(uiElement != null && uiElement.exists){
+			uiElement.follow(this, 16, 16+deleteButton.bHeight+4);
+			fileText.follow(this, 20, 16);
+		}
+
+		deleteButton.follow(this, bWidth - deleteButton.bWidth - 16, 12);
+		deleteIcon.follow(deleteButton, deleteButton.bWidth/2 - 8, deleteButton.bHeight/2 - 8);
+
+		directoryButton.x = deleteButton.x - deleteButton.bWidth - 12;
+		directoryButton.y = y + 12;
+
+		directoryIcon.follow(directoryButton, directoryButton.bWidth/2 - (directoryIcon.width/2), directoryButton.bHeight/2 - (directoryIcon.height/2));
+	}
+
 	public var saveData:ImageSaveData = null;
 	public inline function getSaveData():ImageSaveData {
 		return saveData = {
@@ -395,5 +425,4 @@ class UIImageExplorer extends UIFileExplorer {
 		super.destroy();
 	}
 }
-#end
 #end

@@ -8,7 +8,9 @@ import funkin.backend.system.framerate.Framerate;
 import funkin.backend.assets.ModsFolder;
 import funkin.backend.FunkinText;
 import haxe.io.Path;
+#if sys
 import sys.FileSystem;
+#end
 
 class ModSwitchMenu extends MusicBeatSubstate {
 	var disableConf:Map<String, Map<String, String>>;

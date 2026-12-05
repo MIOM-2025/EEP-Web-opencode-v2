@@ -1,8 +1,6 @@
 package funkin.backend.utils;
 
-// import 必须排在所有声明之前：下面 #else 分支的 typedef 在非 threaded 目标
-// （例如 html5）下会生效，若把 import 放在它后面就会报
-// "import and using may not appear after a declaration"。
+// import 必须在所有声明之前：非 threaded 目标下 #else 的 typedef 会生效。
 #if !macro
 import funkin.backend.system.Logs;
 #end

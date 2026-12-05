@@ -1,6 +1,6 @@
 package funkin.editors.stage.elements;
 
-// [web-exclude] 引用被 web 排除的编辑器类；整体排除。
+// [web-exclude] HTML5 无 sys 同步文件 API / 引用被排除的编辑器类；整体排除。
 #if !web
 
 import funkin.editors.stage.StageEditor.StageXMLEditScreen;

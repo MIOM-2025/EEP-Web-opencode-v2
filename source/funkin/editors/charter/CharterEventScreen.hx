@@ -1,6 +1,6 @@
 package funkin.editors.charter;
 
-// [web-exclude] HTML5 没有 sys 同步文件 API；该文件在 web 构建下整体排除。
+// [web-exclude] HTML5 无 sys 同步文件 API / 引用被排除的编辑器类；整体排除。
 #if !web
 
 import flixel.group.FlxGroup;
@@ -188,7 +188,7 @@ class CharterEventScreen extends UISubstateWindow {
 						dropdown;
 					case TCharacter:
 						addLabel();
-						var charFileList = Character.getList(false);
+						var charFileList = Character.getList(false, false, null, true);
 						var textBox:UIAutoCompleteTextBox = new UIAutoCompleteTextBox(eventName.x, y, cast value);
 						textBox.suggestItems = charFileList;
 						paramsPanel.add(textBox); paramsFields.push(textBox);

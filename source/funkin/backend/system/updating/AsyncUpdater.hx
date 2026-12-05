@@ -9,9 +9,15 @@ import openfl.events.ProgressEvent;
 import openfl.net.URLLoader;
 import openfl.net.URLRequest;
 import openfl.utils.ByteArray;
+#if sys
 import sys.FileSystem;
+#end
+#if sys
 import sys.io.File;
+#end
+#if sys
 import sys.io.FileOutput;
+#end
 
 class AsyncUpdater {
 	// NON ASYNC STUFF
@@ -25,23 +31,8 @@ class AsyncUpdater {
 	}
 	#end
 
-
-	#if windows
-	public static var executableGitHubName:String = "update-windows.exe";
-	public static var executableName:String = "CodenameEngine.exe";
-	#end
-	#if linux
-	public static var executableGitHubName:String = "update-linux";
-	public static var executableName:String = "CodenameEngine";
-	#end
-	#if mac
-	public static var executableGitHubName:String = "update-mac";
-	public static var executableName:String = "CodenameEngine";
-	#end
-	#if (mobile && !html5)
-	public static var executableGitHubName:String = "";
-	public static var executableName:String = "";
-	#end
+	public static var executableName:String = UpdateUtil.getNameOfExecutable();
+	public static var executableGitHubName:String = UpdateUtil.getNameOfUpdateExecutable();
 
 	public var releases:Array<GitHubRelease>;
 	public var progress:UpdaterProgress = new UpdaterProgress();

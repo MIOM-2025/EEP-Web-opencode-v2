@@ -1,7 +1,9 @@
 package funkin.backend.system.macros;
 
 #if macro
+#if sys
 import sys.io.Process;
+#end
 #end
 
 class GitCommitMacro {
