@@ -59,5 +59,9 @@ class CustomShader extends FunkinShader {
 	/**
 	 * WebGL 专用构造函数，显式指定 shader 路径
 	 */
-	// newWeb 被移除：Haxe 里只有 new 才是构造函数，普通方法不能调 super；
-	// 而且它没有任何调用点（web 走的是上面 new 里的 #if html5 分支）。
+	#if html5
+	public static function createWeb(name:String, fragPath:String, vertPath:String, glslVersion:String = null):CustomShader {
+		return new CustomShader(name, vertPath, fragPath, glslVersion);
+	}
+	#end
+}
