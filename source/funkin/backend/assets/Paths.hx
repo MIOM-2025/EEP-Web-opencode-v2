@@ -251,6 +251,79 @@ class Paths
 	 * @param Ext Extension of the image.
 	 * @return FlxFramesCollection Frames
 	 */
+	/**
+	 * 从多张图集拼出一个 frames collection。
+	 *
+	 * 这个方法是官方 Codename Engine 的 API，本项目的精简版 Paths 里没有，
+	 * 但官方风格的调用点（如 Alphabet）会用到，所以从官方移植过来，
+	 * 并按本项目 loadFrames 的签名做了适配（去掉新版才有的 animateSettings 参数）。
+	 */
+	public static function getMultiFrames(sheets:Array<String>, assetsPath:Bool = false, ?unique:Bool = false, ?key:String = null,
+			?skipMulti:Bool = false, ?ext:String = null):FlxFramesCollection
+	{
+		final cacheKey = key != null ? key : "combo/" + sheets.join(",");
+
+		var asset:FlxAtlasFrames = cast tempFramesCache.get(cacheKey);
+
+		if (asset != null && asset.parent != null && !asset.parent.isDestroyed) return asset;
+		else {
+			tempFramesCache.remove(cacheKey);
+			asset = null;
+		}
+
+		if (!unique) {
+			final graphic = FlxG.bitmap.get(cacheKey);
+			if (graphic != null && (asset = graphic.atlasFrames) != null) {
+				tempFramesCache.set(cacheKey, asset);
+				return asset;
+			}
+		}
+
+		final frameCollections:Array<FlxFramesCollection> = [];
+
+		for (sheet in sheets) {
+			final path = assetsPath ? sheet : image(sheet, null, true, ext);
+
+			var frames:FlxFramesCollection;
+			if (!unique && tempFramesCache.exists(sheet)) {
+				if ((frames = tempFramesCache.get(sheet)) != null && frames.parent != null && !frames.parent.isDestroyed) {
+					frameCollections.push(frames);
+					continue;
+				} else {
+					tempFramesCache.remove(sheet);
+				}
+			}
+
+			frames = loadFrames(path, unique, null, false, skipMulti, ext);
+			if (frames == null) {
+				Logs.warn('There is no Bitmap asset for "' + path + '". Skipping...');
+				continue;
+			}
+			frameCollections.push(frames);
+		}
+
+		if (frameCollections.length == 1 && (key == null || key == cacheKey))
+			return unique ? frameCollections[0] : tempFramesCache[cacheKey] = frameCollections[0];
+
+		if (asset == null)
+			asset = new FlxAtlasFrames(FlxGraphic.fromRectangle(1, 1, 0, unique, cacheKey));
+		else {
+			asset.parent.key = cacheKey;
+			asset.parent.unique = unique;
+			asset.parent.bitmap = new openfl.display.BitmapData(1, 1, true, 0);
+			asset.parent.addFrameCollection(asset);
+			FlxG.bitmap.addGraphic(asset.parent);
+		}
+
+		asset.parent.destroyOnNoUse = false;
+
+		for (frames in frameCollections) asset.addAtlas(cast frames);
+
+		if (!unique) tempFramesCache.set(cacheKey, asset);
+		return asset;
+	}
+
+
 	static function loadFrames(path:String, Unique:Bool = false, Key:String = null, SkipAtlasCheck:Bool = false, SkipMultiCheck:Bool = false, ?Ext:String = null):FlxFramesCollection {
 		var noExt = Path.withoutExtension(path);
 		var ext = Ext != null ? Ext : Flags.IMAGE_EXT;
