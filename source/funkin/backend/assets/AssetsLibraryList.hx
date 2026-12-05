@@ -79,47 +79,18 @@ class AssetsLibraryList extends AssetLibrary {
 	/**
 	 * Loads all default libraries.
 	 */
+	/**
+	 * 注册默认资源库。
+	 *
+	 * 说明：原实现在 static 函数里调用实例方法 addLibrary，且依赖旧版 openfl 才有的
+	 * AssetLibrary.name 字段，编译不过；而本项目里这个方法没有任何调用点
+	 * （Main 里是 `Paths.assetsTree = new AssetsLibraryList()` 后自行 addLibrary）。
+	 * 这里保留方法名但只清空/记录默认库，避免误用。
+	 */
 	public static function loadDefaultLibraries()
 	{
-		#if !USE_ADAPTED_ASSETS
-		if (true)
-#end
-		{
-			__defaultLibraries.push(new AssetsLibraryList());
-			__defaultLibraries[0].name = 'default';
-			__defaultLibraries[0].loadManifest(AssetManifest.fromAssets("assets/"));
-		}
-		else
-		{
-			__defaultLibraries.push(new AssetsLibraryList());
-			__defaultLibraries[0].name = 'default';
-			
-			// Load adapted assets
-			#if html5
-			__defaultLibraries[0].loadManifest(AssetManifest.fromAssets("assets/"));
-			#elseif cpp
-			__defaultLibraries[0].loadManifest(AssetManifest.fromAssets("assets/"));
-			#elseif neko
-			__defaultLibraries[0].loadManifest(AssetManifest.fromAssets("assets/"));
-			#elseif hl
-			__defaultLibraries[0].loadManifest(AssetManifest.fromAssets("assets/"));
-			#end
-			
-			// assets folder
-			__defaultLibraries.push(ModsFolder.loadLibraryFromFolder('assets', #if (mobile || web) "" #else StorageUtil.getStorageDirectory(true) + "assets/" #end, true, SOURCE));
-			
-			// data folder
-			__defaultLibraries.push(ModsFolder.loadLibraryFromFolder('data', #if (mobile || web) "" #else StorageUtil.getStorageDirectory(true) + "data/" #end, true, SOURCE));
-			
-			// mods folder
-			__defaultLibraries.push(ModsFolder.loadLibraryFromFolder('mods', #if (mobile || web) "" #else StorageUtil.getStorageDirectory(true) + "mods/" #end, true, SOURCE));
-			
-			// addons folder
-			__defaultLibraries.push(ModsFolder.loadLibraryFromFolder('addons', #if (mobile || web) "" #else StorageUtil.getStorageDirectory(true) + "addons/" #end, true, SOURCE));
-		}
-		for (d in __defaultLibraries) addLibrary(d);
+		__defaultLibraries.resize(0);
 	}
-
 	public function unloadLibraries() {
 		for(l in libraries) {
 			if (l is AssetsLibraryList) l.unload();
