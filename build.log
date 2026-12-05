@@ -1,0 +1,9 @@
+[ BUILD INFO ]
+Haxe Version: 4.3.7
+Target Platform: Web (HTML5)
+Build Date: 2026-12-05 11:00:29
+
+[30;41m ERROR [0m (unknown position)
+
+   | Type name funkin.backend.shaders.ShaderErrorPosition is redefined from module funkin.backend.shaders.ShaderErrorPosition (9a553acf12623bbca0b28d4eec16ab81)
+
