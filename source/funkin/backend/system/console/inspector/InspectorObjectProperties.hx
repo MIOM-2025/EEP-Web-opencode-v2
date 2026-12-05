@@ -1,5 +1,8 @@
 package funkin.backend.system.console.inspector;
 
+// [web-exclude] 官方新增功能，依赖本项目未引入的库（lime-imgui 等）；web 构建排除，文件保留。
+#if !web
+
 import openfl.Lib;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
@@ -713,4 +716,5 @@ class ImGuiImageViewer {
 
 	
 }
+#end
 #end

@@ -1,4 +1,7 @@
 package funkin.backend.system.console;
+
+// [web-exclude] 官方新增功能，依赖本项目未引入的库（lime-imgui 等）；web 构建排除，文件保留。
+#if !web
 import haxe.io.Path;
 import funkin.backend.scripting.HScript;
 import funkin.backend.scripting.ScriptPack;
@@ -280,3 +283,4 @@ class ConsoleHscript {
 		return ret;
 	}
 }
+#end

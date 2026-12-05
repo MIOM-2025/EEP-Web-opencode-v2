@@ -1,4 +1,7 @@
 package funkin.backend.system.console;
+
+// [web-exclude] 官方新增功能，依赖本项目未引入的库（lime-imgui 等）；web 构建排除，文件保留。
+#if !web
 import funkin.backend.system.Logs;
 import funkin.backend.system.console.ConsoleCommand;
 
@@ -60,4 +63,4 @@ class ConsoleCommandManager {
 		}
 	}
 }
-
+#end
