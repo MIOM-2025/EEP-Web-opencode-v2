@@ -1,5 +1,8 @@
 package funkin.editors.stage.elements;
 
+// [web-exclude] 引用被 web 排除的编辑器类；整体排除。
+#if !web
+
 import funkin.game.Character;
 import funkin.game.Stage.StageCharPos;
 import haxe.xml.Access;
@@ -109,3 +112,4 @@ class StageUnknownEditScreen extends UISoftcodedWindow {
 		button.updateInfo();
 	}
 }
+#end

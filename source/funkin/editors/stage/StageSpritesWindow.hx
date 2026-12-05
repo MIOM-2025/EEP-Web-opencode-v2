@@ -1,5 +1,8 @@
 package funkin.editors.stage;
 
+// [web-exclude] 引用被 web 排除的编辑器类；整体排除。
+#if !web
+
 import funkin.editors.stage.elements.StageElementButton;
 import funkin.editors.stage.elements.*;
 
@@ -52,3 +55,4 @@ class StageSpritesWindow extends UIButtonList<StageElementButton> {
 		}
 	}
 }
+#end

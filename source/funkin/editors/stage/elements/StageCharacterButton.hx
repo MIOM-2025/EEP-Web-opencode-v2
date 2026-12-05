@@ -1,5 +1,8 @@
 package funkin.editors.stage.elements;
 
+// [web-exclude] 引用被 web 排除的编辑器类；整体排除。
+#if !web
+
 import funkin.editors.stage.StageEditor.StageXMLEditScreen;
 import funkin.editors.ui.notifications.UIBaseNotification;
 import funkin.editors.ui.UIState;
@@ -136,3 +139,4 @@ class StageCharacterEditScreen extends UISoftcodedWindow {
 		button.updateInfo();
 	}
 }
+#end

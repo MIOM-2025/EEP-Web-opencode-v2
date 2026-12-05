@@ -1,5 +1,8 @@
 package funkin.editors;
 
+// [web-exclude] 引用被 web 排除的编辑器类；整体排除。
+#if !web
+
 import flixel.effects.FlxFlicker;
 import flixel.math.FlxPoint;
 
@@ -229,3 +232,4 @@ class EditorPickerOption extends FlxTypedSpriteGroup<FlxSprite> {
 		});
 	}
 }
+#end

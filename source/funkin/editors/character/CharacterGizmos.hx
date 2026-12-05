@@ -1,5 +1,8 @@
 package funkin.editors.character;
 
+// [web-exclude] 引用被 web 排除的编辑器类；整体排除。
+#if !web
+
 import funkin.editors.stage.StageEditor;
 import flixel.math.FlxRect;
 import funkin.game.Character;
@@ -74,3 +77,4 @@ class CharacterGizmos extends FlxSprite {
 		}
 	}
 }
+#end

@@ -1,5 +1,8 @@
 package funkin.editors.ui;
 
+// [web-exclude] 引用被 web 排除的编辑器类；整体排除。
+#if !web
+
 import flixel.math.FlxPoint;
 import funkin.backend.chart.ChartData.ChartMetaData;
 import funkin.backend.scripting.HScript;
@@ -338,3 +341,4 @@ class UISoftcodedWindow extends UISubstateWindow {
 		callFunc("onSave", []);
 	}
 }
+#end
