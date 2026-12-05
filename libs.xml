@@ -9,7 +9,7 @@
 		     lime 保留 QQQEB159/lime-8.1.2 —— 它是唯一验证过 HTML5 模板可用的。 -->
 		<git name="hxcpp" url="https://github.com/CodenameCrew/cne-hxcpp" />
 		<git name="openfl" url="https://github.com/CodenameCrew/cne-openfl" ref="cne" skipDeps="true" />
-		<git name="lime" url="https://github.com/QQQEB159/lime-8.1.2" />
+		<git name="lime" url="https://github.com/CodenameCrew/cne-lime" ref="cne" skipDeps="true" />
 
 		<!-- Flixel -->
 		<git name="flixel" url="https://github.com/CodenameCrew/cne-flixel" ref="cne" skipDeps="true" />
