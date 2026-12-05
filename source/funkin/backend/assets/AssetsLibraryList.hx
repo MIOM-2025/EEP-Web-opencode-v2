@@ -119,7 +119,7 @@ class AssetsLibraryList extends AssetLibrary {
 	/** 取库名：优先 name 字段（新版 openfl），否则退化为类名。 */
 	static function getLibName(library:AssetLibrary):String {
 		if (library == null) return null;
-		final n:String = @:privateAccess library.name;
+		final n:String = Reflect.field(library, "name");
 		return n != null ? n : Std.string(library);
 	}
 

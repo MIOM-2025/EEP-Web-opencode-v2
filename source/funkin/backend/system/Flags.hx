@@ -317,7 +317,7 @@ class Flags {
 	/**
 	 * Loads the flags from the assets.
 	**/
-	public static function load(?libs:Array<LimeAssetLibrary> = null) {
+	public static function load(?libs:Array<openfl.utils.AssetLibrary> = null) {
 		if (libs == null) {
 			libs = Paths.assetsTree.libraries.copy();
 			libs.reverse();

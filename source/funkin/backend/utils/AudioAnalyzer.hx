@@ -37,7 +37,7 @@ final class AudioAnalyzer {
 		#if html5
 		// web 上没有 lime 的 ArrayBufferIO。lime 的 ArrayBuffer 也没有 get()，
 		// 统一从它的 data(ByteArray) 逐字节读。
-		final b = buffer.data;
+		final b:Dynamic = untyped buffer.data;
 		if (wordSize == 2) {
 			final v = b.get(position) | (b.get(position + 1) << 8);
 			return (v & 0x8000 != 0) ? v - 0x10000 : v;

@@ -4,7 +4,9 @@ package funkin.editors.charter;
 /** web 空壳：谱面选择菜单在 HTML5 上不可用。PlayState 只把它当 Class<EditorTreeMenu> 交给 SaveWarning。 */
 class CharterSelection extends funkin.editors.EditorTreeMenu
 {
-	public function new() {}
+	public function new() {
+		super();
+	}
 }
 
 #else
