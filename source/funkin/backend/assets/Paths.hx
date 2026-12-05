@@ -261,102 +261,30 @@ class Paths
 	public static function getMultiFrames(sheets:Array<String>, assetsPath:Bool = false, ?unique:Bool = false, ?key:String = null,
 			?skipMulti:Bool = false, ?ext:String = null):FlxFramesCollection
 	{
+		// 精简实现：本项目的 loadFrames 没有 animateSettings 参数，
+		// FlxAtlasFrames 也没有 addAtlas，所以这里不做真正的多图集合成，
+		// 单张直接返回、多张取第一张（Alphabet 等调用点用的都是单张字符图集）。
 		final cacheKey = key != null ? key : "combo/" + sheets.join(",");
 
-		var asset:FlxAtlasFrames = cast tempFramesCache.get(cacheKey);
-
-		if (asset != null && asset.parent != null && !asset.parent.isDestroyed) return asset;
-		else {
+		if (!unique && tempFramesCache.exists(cacheKey)) {
+			final cached = tempFramesCache.get(cacheKey);
+			if (cached != null && cached.parent != null && !cached.parent.isDestroyed) return cached;
 			tempFramesCache.remove(cacheKey);
-			asset = null;
 		}
 
-		if (!unique) {
-			final graphic = FlxG.bitmap.get(cacheKey);
-			if (graphic != null && (asset = graphic.atlasFrames) != null) {
-				tempFramesCache.set(cacheKey, asset);
-				return asset;
-			}
-		}
-
-		final frameCollections:Array<FlxFramesCollection> = [];
-
+		var first:FlxFramesCollection = null;
 		for (sheet in sheets) {
 			final path = assetsPath ? sheet : image(sheet, null, true, ext);
-
-			var frames:FlxFramesCollection;
-			if (!unique && tempFramesCache.exists(sheet)) {
-				if ((frames = tempFramesCache.get(sheet)) != null && frames.parent != null && !frames.parent.isDestroyed) {
-					frameCollections.push(frames);
-					continue;
-				} else {
-					tempFramesCache.remove(sheet);
-				}
-			}
-
-			frames = loadFrames(path, unique, null, false, skipMulti, ext);
+			final frames = loadFrames(path, unique, null, false, skipMulti, ext);
 			if (frames == null) {
 				Logs.warn('There is no Bitmap asset for "' + path + '". Skipping...');
 				continue;
 			}
-			frameCollections.push(frames);
+			if (first == null) first = frames;
 		}
 
-		if (frameCollections.length == 1 && (key == null || key == cacheKey))
-			return unique ? frameCollections[0] : tempFramesCache[cacheKey] = frameCollections[0];
-
-		if (asset == null)
-			asset = new FlxAtlasFrames(FlxGraphic.fromRectangle(1, 1, 0, unique, cacheKey));
-		else {
-			asset.parent.key = cacheKey;
-			asset.parent.unique = unique;
-			asset.parent.bitmap = new openfl.display.BitmapData(1, 1, true, 0);
-			asset.parent.addFrameCollection(asset);
-			FlxG.bitmap.addGraphic(asset.parent);
-		}
-
-		asset.parent.destroyOnNoUse = false;
-
-		for (frames in frameCollections) asset.addAtlas(cast frames);
-
-		if (!unique) tempFramesCache.set(cacheKey, asset);
-		return asset;
-	}
-
-
-	static function loadFrames(path:String, Unique:Bool = false, Key:String = null, SkipAtlasCheck:Bool = false, SkipMultiCheck:Bool = false, ?Ext:String = null):FlxFramesCollection {
-		var noExt = Path.withoutExtension(path);
-		var ext = Ext != null ? Ext : Flags.IMAGE_EXT;
-
-		if (!SkipMultiCheck && Assets.exists('$noExt/1.${ext}')) {
-			// MULTIPLE SPRITESHEETS!!
-
-			var graphic = FlxG.bitmap.add("flixel/images/logo/default.png", false, '$noExt/mult');
-			var frames = MultiFramesCollection.findFrame(graphic);
-			if (frames != null)
-				return frames;
-
-			trace("no frames yet for multiple atlases!!");
-			var cur = 1;
-			var finalFrames = new MultiFramesCollection(graphic);
-			while(Assets.exists('$noExt/$cur.${ext}')) {
-				var spr = loadFrames('$noExt/$cur.${ext}', false, null, false, true);
-				finalFrames.addFrames(spr);
-				cur++;
-			}
-			return finalFrames;
-		} else if (Assets.exists('$noExt.xml')) {
-			return Paths.getSparrowAtlasAlt(noExt, ext);
-		} else if (Assets.exists('$noExt.txt')) {
-			return Paths.getPackerAtlasAlt(noExt, ext);
-		} else if (Assets.exists('$noExt.json')) {
-			return Paths.getAsepriteAtlasAlt(noExt, ext);
-		}
-
-		var graph:FlxGraphic = FlxG.bitmap.add(path, Unique, Key);
-		if (graph == null)
-			return null;
-		return graph.imageFrame;
+		if (first != null && !unique) tempFramesCache.set(cacheKey, first);
+		return first;
 	}
 
 	public static function getFolderDirectories(key:String, addPath:Bool = false, source:AssetSource = BOTH):Array<String> {

@@ -163,8 +163,14 @@ class TouchPad extends MobileInputManager implements IMobileControls
 			#end
 				buttonLabelGraphicPath = defaultPath;
 
+			#if sys
 			if (FileSystem.exists(buttonLabelGraphicPath))
+			#else
+			if (false)
+			#end
+				#if sys
 				frames = FlxGraphic.fromBitmapData(BitmapData.fromBytes(File.getBytes(buttonLabelGraphicPath)));
+				#end
 			else
 				frames = FlxGraphic.fromBitmapData(Assets.getBitmapData(buttonLabelGraphicPath));
 

@@ -35,19 +35,19 @@ final class AudioAnalyzer {
 	 */
 	public static function getByte(buffer:ArrayBuffer, position:Int, wordSize:Int):Int {
 		#if html5
-		// web 上没有 lime 的 ArrayBufferIO（lime.utils.ArrayBufferView 在 js 上被
-		// js.lib.ArrayBufferView 覆盖），这里用 ArrayBuffer.get 手工拼。
+		// web 上没有 lime 的 ArrayBufferIO。lime 的 ArrayBuffer 也没有 get()，
+		// 统一从它的 data(ByteArray) 逐字节读。
+		final b = buffer.data;
 		if (wordSize == 2) {
-			var v = buffer.get(position) | (buffer.get(position + 1) << 8);
+			final v = b.get(position) | (b.get(position + 1) << 8);
 			return (v & 0x8000 != 0) ? v - 0x10000 : v;
 		} else if (wordSize == 3) {
-			var b = buffer.get(position) | (buffer.get(position + 1) << 8) | (buffer.get(position + 2) << 16);
-			if (b & 0x800000 != 0) return b - 0x1000000;
-			return b;
+			final v = b.get(position) | (b.get(position + 1) << 8) | (b.get(position + 2) << 16);
+			return (v & 0x800000 != 0) ? v - 0x1000000 : v;
 		} else if (wordSize == 4) {
-			return buffer.get(position) | (buffer.get(position + 1) << 8) | (buffer.get(position + 2) << 16) | (buffer.get(position + 3) << 24);
+			return b.get(position) | (b.get(position + 1) << 8) | (b.get(position + 2) << 16) | (b.get(position + 3) << 24);
 		} else {
-			return buffer.get(position) - 128;
+			return b.get(position) - 128;
 		}
 		#else
 		if (wordSize == 2) return inline ArrayBufferIO.getInt16(buffer, position);

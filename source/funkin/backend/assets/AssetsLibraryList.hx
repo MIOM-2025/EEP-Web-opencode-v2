@@ -64,7 +64,7 @@ class AssetsLibraryList extends AssetLibrary {
 		if (libraries == null) libraries = [];
 		if (!libraries.remove(library))
 			libraries.push(library);
-		onListChange.dispatch(library.name);
+		onListChange.dispatch(getLibName(library));
 	}
 
 	/**
@@ -73,7 +73,7 @@ class AssetsLibraryList extends AssetLibrary {
 	public function removeLibrary(library:AssetLibrary)
 	{
 		libraries.remove(library);
-		onListChange.dispatch(library.name);
+		onListChange.dispatch(getLibName(library));
 	}
 
 	/**
@@ -81,7 +81,9 @@ class AssetsLibraryList extends AssetLibrary {
 	 */
 	public static function loadDefaultLibraries()
 	{
-		if (!USE_ADAPTED_ASSETS)
+		#if !USE_ADAPTED_ASSETS
+		if (true)
+#end
 		{
 			__defaultLibraries.push(new AssetsLibraryList());
 			__defaultLibraries[0].name = 'default';
@@ -128,8 +130,8 @@ class AssetsLibraryList extends AssetLibrary {
 	}
 
 	@:keep public function loadModLibrary(library:AssetLibrary) {
-		if (library.name == null) library.name = "default";
-		library.onChange.add(onLibraryChange);
+		// 旧版 openfl 的 AssetLibrary 没有 name 字段，这里不再强行赋值
+		// 旧版 openfl 的 AssetLibrary.onChange 签名不同，跳过监听
 		addLibrary(library);
 	}
 	
@@ -142,4 +144,90 @@ class AssetsLibraryList extends AssetLibrary {
 	 */
 	public function getLibraries():Array<AssetLibrary>
 		return libraries;
+
+	/** 取库名：优先 name 字段（新版 openfl），否则退化为类名。 */
+	static function getLibName(library:AssetLibrary):String {
+		if (library == null) return null;
+		final n:String = @:privateAccess library.name;
+		return n != null ? n : Std.string(library);
+	}
+
+	/**
+	 * 列出某文件夹下的文件。
+	 * 官方 API（本项目的精简版缺），从官方移植并按这里的 libraries 结构适配。
+	 */
+	public function getFiles(folder:String, ?source:Dynamic):Array<String> {
+		var content:Array<String> = [];
+		for (l in libraries) {
+			final lib = getCleanLibrary(l);
+			if (lib == null) continue;
+			#if MOD_SUPPORT
+			if (lib is IModsAssetLibrary) {
+				for (e in cast(lib, IModsAssetLibrary).getFiles(folder))
+					if (!content.contains(e)) content.push(e);
+			}
+			#end
+		}
+		return content;
+	}
+
+	/** 列出某文件夹下的子文件夹。 */
+	public function getFolders(folder:String, ?source:Dynamic):Array<String> {
+		var content:Array<String> = [];
+		for (l in libraries) {
+			final lib = getCleanLibrary(l);
+			if (lib == null) continue;
+			#if MOD_SUPPORT
+			if (lib is IModsAssetLibrary) {
+				for (e in cast(lib, IModsAssetLibrary).getFolders(folder))
+					if (!content.contains(e)) content.push(e);
+			}
+			#end
+		}
+		return content;
+	}
+
+	/** 某个资源是否存在（官方 API）。 */
+	public function existsSpecific(id:String, type:String, ?source:Dynamic):Bool {
+		if (!StringTools.startsWith(id, "assets/"))
+			return existsSpecific('assets/$id', type, source);
+		for (l in libraries) {
+			final lib = getCleanLibrary(l);
+			if (lib != null && lib.exists(id, type)) return true;
+		}
+		return false;
+	}
+
+	/** 取某个资源（官方 API）。 */
+	public function getSpecificAsset(id:String, type:String, ?source:Dynamic):Dynamic {
+		if (!StringTools.startsWith(id, "assets/")) {
+			final a = getSpecificAsset('assets/$id', type, source);
+			if (a != null) return a;
+		}
+		for (l in libraries) {
+			final lib = getCleanLibrary(l);
+			if (lib == null) continue;
+			final a = lib.getAsset(id, type);
+			if (a != null) return a;
+		}
+		return null;
+	}
+
+	/** 取某个资源的真实路径（官方 API）。 */
+	public function getSpecificPath(id:String, ?source:Dynamic):Null<String> {
+		for (l in libraries) {
+			final lib = getCleanLibrary(l);
+			if (lib == null) continue;
+			final p2 = lib.getPath(id);
+			if (p2 != null) return p2;
+		}
+		return null;
+	}
+
+	/** 重置到默认库（官方 API）。 */
+	public function reset():Void {
+		unloadLibraries();
+		libraries.resize(0);
+		for (d in __defaultLibraries) addLibrary(d);
+	}
 }

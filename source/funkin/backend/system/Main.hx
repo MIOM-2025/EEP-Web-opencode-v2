@@ -108,7 +108,9 @@ class Main extends Sprite
 		FlxG.signals.postUpdate.add(onWebResize);
 		
 		// 音频上下文解锁（需要用户交互）
-		FlxG.sound.useHTML5Audio = true;
+		// 注：FlxG.sound.useHTML5Audio 是较新版 flixel 的字段，本项目固定的 cne-flixel commit 没有，
+		// 这里用反射设置，有就生效、没有就跳过（web 音频本来就走 lime 的 howler 后端）。
+		Reflect.setField(FlxG.sound, "useHTML5Audio", true);
 	}
 	
 	function onWebResize():Void

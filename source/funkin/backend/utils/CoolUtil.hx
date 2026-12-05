@@ -1232,9 +1232,16 @@ final class CoolUtil
 	 * @return Bool 
 	 */
 	public static function imageHasFrameData(path:String):String {
+		#if sys
 		if (FileSystem.exists(Path.withExtension(path, "xml"))) return "xml";
 		if (FileSystem.exists(Path.withExtension(path, "txt"))) return "txt";
 		if (FileSystem.exists(Path.withExtension(path, "json"))) return "json";
+		#else
+		// web：没有同步文件系统，改问 Assets
+		if (openfl.utils.Assets.exists(Path.withExtension(path, "xml"))) return "xml";
+		if (openfl.utils.Assets.exists(Path.withExtension(path, "txt"))) return "txt";
+		if (openfl.utils.Assets.exists(Path.withExtension(path, "json"))) return "json";
+		#end
 
 		return null;
 	}
