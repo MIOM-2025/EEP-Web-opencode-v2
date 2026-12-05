@@ -38,10 +38,13 @@ jobs:
 
       - name: Setup Lime (non-interactive)
         run: |
-          echo "y" | haxelib run lime setup
-          haxelib run lime config ANDROID_SDK ""
-          haxelib run lime config ANDROID_NDK_ROOT ""
-          haxelib run lime config JAVA_HOME ""
+          set -x
+          haxelib list 2>&1 | tee lime-setup.log
+          haxelib path lime 2>&1 | tee -a lime-setup.log
+          echo "y" | haxelib run lime setup 2>&1 | tee -a lime-setup.log
+          haxelib run lime config ANDROID_SDK "" 2>&1 | tee -a lime-setup.log
+          haxelib run lime config ANDROID_NDK_ROOT "" 2>&1 | tee -a lime-setup.log
+          haxelib run lime config JAVA_HOME "" 2>&1 | tee -a lime-setup.log
 
       # 第三方库在 html5 下的小问题就地打补丁（不能改库源码，每次 CI 都会重新 clone）
       - name: Patch libraries for HTML5
