@@ -86,6 +86,8 @@ class MainMenuState extends MusicBeatState
 		versionText.scrollFactor.set();
 		add(versionText);
 
+		addTouchPad('UP_DOWN', 'A_B_M_E');
+		
 		changeItem();
 
 		devModeWarning = new FunkinText(0, FlxG.height - 50, 1280, "You have to enable DEVELOPER MODE in the miscellaneous settings!", 24);
@@ -107,7 +109,7 @@ class MainMenuState extends MusicBeatState
 		if (!selectedSomethin)
 		{
 			if (canAccessDebugMenus) {
-				if (controls.DEV_ACCESS) {
+				if (controls.DEV_ACCESS #if TOUCH_CONTROLS || touchPad.buttonE.justPressed #end) {
 					persistentUpdate = false;
 					persistentDraw = true;
 					openSubState(new funkin.editors.EditorPicker());
@@ -143,7 +145,7 @@ class MainMenuState extends MusicBeatState
 				FlxG.switchState(new TitleState());
 
 			#if MOD_SUPPORT
-			if (controls.SWITCHMOD || (FlxG.mouse.justPressed && versionText != null && FlxG.mouse.overlaps(versionText))) {
+			if (controls.SWITCHMOD #if TOUCH_CONTROLS || touchPad.buttonM.justPressed #end) {
 				openSubState(new ModSwitchMenu());
 				persistentUpdate = false;
 				persistentDraw = true;
@@ -152,26 +154,15 @@ class MainMenuState extends MusicBeatState
 
 			if (controls.ACCEPT)
 				selectItem();
-
-			if (FlxG.mouse.justPressed && menuItems != null) {
-				for (index => sprite in menuItems.members) {
-					if (FlxG.mouse.overlaps(sprite)) {
-						if (curSelected != index) changeItem(index - curSelected);
-						else selectItem();
-						break;
-					}
-				}
-			}
 		}
 
 		super.update(elapsed);
 
-		if (forceCenterX) {
-			menuItems.forEach(function(spr:FlxSprite)
-			{
-				spr.screenCenter(X);
-			});
-		}
+		if (forceCenterX)
+		menuItems.forEach(function(spr:FlxSprite)
+		{
+			spr.screenCenter(X);
+		});
 	}
 
 	public override function switchTo(nextState:FlxState):Bool {
