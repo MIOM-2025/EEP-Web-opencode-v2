@@ -58,6 +58,7 @@ class MainState extends FlxState {
 			#end
 		}
 
+		trace('[CNE-MAIN] 到达 initiated 之前');
 		initiated = true;
 
 		#if TOUCH_CONTROLS
@@ -67,12 +68,17 @@ class MainState extends FlxState {
 		#if (sys && !html5)
 		CoolUtil.deleteFolder('.temp/'); // delete temp folder
 		#end
+		trace('[CNE-MAIN] 到达 Options.save 之前');
 		Options.save();
 
+		trace('[CNE-MAIN] 到达 resetCustomControls 之前');
 		ControlsUtil.resetCustomControls();
+		trace('[CNE-MAIN] 到达 bitmap.reset 之前');
 		FlxG.bitmap.reset();
+		trace('[CNE-MAIN] 到达 sound.destroy 之前');
 		FlxG.sound.destroy(true);
 
+		trace('[CNE-MAIN] 到达 assetsTree.reset 之前');
 		Paths.assetsTree.reset();
 
 		#if MOD_SUPPORT
@@ -166,6 +172,7 @@ class MainState extends FlxState {
 		if (Flags.DISABLE_WARNING_SCREEN || hideWarningScreen)
 		{
 			// 跳过警告时直接进模组主菜单，别落到引擎原始主菜单
+			trace('[CNE-MAIN] 跳过警告页 -> ModState(MainMenu)');
 			FlxG.switchState(new ModState("MainMenu"));
 			return;
 		}
@@ -185,6 +192,7 @@ class MainState extends FlxState {
 		}
 		#end
 
+		trace('[CNE-MAIN] 准备 switchState -> ' + Type.getClassName(startState));
 		FlxG.switchState(cast Type.createInstance(startState, []));
 	}
 }
