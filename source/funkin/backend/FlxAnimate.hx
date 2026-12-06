@@ -1,6 +1,6 @@
-#if !web
 package funkin.backend;
 
+#if !web
 import flixel.graphics.frames.FlxFrame;
 import flixel.math.FlxAngle;
 import flixel.math.FlxMatrix;
@@ -90,5 +90,12 @@ class FlxAnimate extends flxanimate.FlxAnimate {
 		// TODO: ACTUAL OPTIMIZATION
 		return true;
 	}
+}
+#else
+/**
+ * web 空壳：保持类名存在（Script.hx / CharacterPropertiesWindow 都引用它），
+ * 但 web 下不覆盖 drawLimb。真要用动画图集再按需补适配。
+ */
+class FlxAnimate extends flxanimate.FlxAnimate {
 }
 #end

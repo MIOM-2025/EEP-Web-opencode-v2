@@ -20,9 +20,9 @@ import js.Browser;
  */
 class FlxVideoSprite extends FlxSprite
 {
-	public var videoElement(null):Dynamic;
-	public var canvas(null):Dynamic;
-	public var context(null):Dynamic;
+	public var videoElement(default, null):Dynamic;
+	public var canvas(default, null):Dynamic;
+	public var context(default, null):Dynamic;
 	
 	var _playing:Bool = false;
 	var _paused:Bool = true;
