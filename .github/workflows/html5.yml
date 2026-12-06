@@ -70,6 +70,32 @@ jobs:
           set -o pipefail
           python3 .github/scripts/patch_lime_image.py 2>&1 | tee lime-image.log || true
 
+      # 先批量收集所有语法错误：反复编译，每次把报错文件临时移走，
+      # 这样一次 CI 就能拿到全部错误，而不是一轮只见一个。
+      - name: Collect all syntax errors (diagnostic)
+        if: always()
+        continue-on-error: true
+        run: |
+          set +e
+          : > all-errors.log
+          for i in $(seq 1 40); do
+            OUT=$(haxelib run lime build html5 -release -final 2>&1)
+            echo "$OUT" >> all-errors.log
+            # 抓第一处 "source/xxx.hx:行" 形式的报错文件
+            ERR=$(echo "$OUT" | grep -oE '(source|mods)/[^ :]+\.hx:[0-9]+' | head -1 | cut -d: -f1)
+            if [ -z "$ERR" ]; then
+              echo "=== 第 $i 轮：没有更多 source 错误 ===" >> all-errors.log
+              break
+            fi
+            echo "=== 第 $i 轮报错文件: $ERR（临时移走继续找下一个）===" >> all-errors.log
+            mv "$ERR" "$ERR.collecting" 2>/dev/null || break
+          done
+          # 恢复所有被移走的文件
+          find source mods -name '*.hx.collecting' 2>/dev/null | while read f; do mv "$f" "${f%.collecting}"; done
+          echo "--- 收集到的错误行 ---"
+          grep -E '^ *ERROR|ERROR  ' all-errors.log | sed 's/\x1b\[[0-9;]*m//g' | sort -u | head -60
+          echo "--- 总计: $(grep -cE '^ *ERROR|ERROR  ' all-errors.log) 条 ---"
+
       - name: Build HTML5
         if: always()
         continue-on-error: true
@@ -112,7 +138,7 @@ jobs:
         if: always()
         run: |
           mkdir -p /tmp/ci-logs
-          cp -f *.log /tmp/ci-logs/ 2>/dev/null || true
+          cp -f *.log all-errors.log /tmp/ci-logs/ 2>/dev/null || true 2>/dev/null || true
           if [ -z "$(ls -A /tmp/ci-logs)" ]; then echo "no logs" > /tmp/ci-logs/NOTE.txt; fi
           cd /tmp/ci-logs
           git init -q
