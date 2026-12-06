@@ -135,6 +135,21 @@ jobs:
           done
           ls -la export/release/html5/bin/asset-ids.js 2>/dev/null || echo "!! asset-ids.js 没生成"
 
+      # 把构建产物列出来写进日志（ci-logs 可读），用于排查产物缺失（如 eep-web.js）
+      - name: List build output
+        if: always()
+        run: |
+          {
+            echo "=== export/release/html5/bin 顶层 ==="
+            ls -la export/release/html5/bin/ 2>/dev/null | head -30
+            echo
+            echo "=== 找 eep-web.js ==="
+            find export -maxdepth 4 -name 'eep-web.js' -exec ls -la {} \; 2>/dev/null
+            echo
+            echo "=== export 目录结构 ==="
+            find export -maxdepth 3 -type d 2>/dev/null | head -20
+          } | tee build-output.log
+
       - name: Show output
         if: always()
         run: |
