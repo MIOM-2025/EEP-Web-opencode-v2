@@ -162,8 +162,25 @@ jobs:
       - name: Prepare Pages artifact
         if: always()
         run: |
-          mkdir -p docs
-          cp -r export/release/html5/bin/* docs/ 2>/dev/null || cp -r export/html5/* docs/ 2>/dev/null || true
+          set -e
+          SRC=export/release/html5/bin
+          if [ ! -f "$SRC/index.html" ]; then
+            echo "!! $SRC/index.html 不存在，构建没产出？"
+            ls -la export/release/html5/ 2>/dev/null | head -5
+            exit 1
+          fi
+          rm -rf docs && mkdir -p docs
+          cp -r "$SRC"/. docs/
+          echo "--- docs/index.html 大小与注入标记（必须是注入后的版本）---"
+          wc -c docs/index.html
+          for k in __CNE_FS_url __CNE_FS_IMAGES __cneDiag cne-gate; do
+            printf '  %-18s %s\n' "$k" "$(grep -c "$k" docs/index.html)"
+          done
+          # 没注入就不要上传（否则部署出去的是坏产物）
+          if ! grep -q '__cneDiag' docs/index.html; then
+            echo "!! docs/index.html 缺少诊断面板注入，中止上传"
+            exit 1
+          fi
           ls -la docs/ | head -12
 
       - name: Upload artifact
