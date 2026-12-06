@@ -1,5 +1,8 @@
 package funkin.editors.stage;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 import funkin.editors.stage.StageCreationScreen.StageCreationData;
 import funkin.editors.EditorTreeMenu;
 import funkin.game.Stage;
@@ -56,3 +59,4 @@ class StageSelectionScreen extends EditorTreeMenuScreen {
 		parent.tree.last().insert(parent.tree.last().length - 1, makeStageOption(creation.name));
 	}
 }
+#end

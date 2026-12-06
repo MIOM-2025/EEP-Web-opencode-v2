@@ -1,5 +1,8 @@
 package funkin.editors.charter;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 import flixel.group.FlxSpriteGroup;
 import flixel.sound.FlxSound;
 import funkin.backend.chart.ChartData.ChartStrumLine;
@@ -220,3 +223,4 @@ class CharterStrumlineOptions extends UITopMenuButton {
 		point.put();
 	}
 }
+#end

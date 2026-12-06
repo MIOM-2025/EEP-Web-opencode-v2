@@ -1,5 +1,8 @@
 package funkin.editors.stage.elements;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 import funkin.editors.stage.StageEditor.StageXMLEditScreen;
 import funkin.editors.stage.elements.StageElementButton;
 import funkin.editors.ui.UISoftcodedWindow;
@@ -116,3 +119,4 @@ class StageSpriteEditScreen extends UISoftcodedWindow {
 		super.close();
 	}
 }
+#end

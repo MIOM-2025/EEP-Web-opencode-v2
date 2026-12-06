@@ -1,5 +1,8 @@
 package funkin.editors.charter;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 import funkin.backend.system.Conductor;
 import funkin.backend.chart.EventsData;
 
@@ -128,3 +131,4 @@ class CharterEventTypeSelection extends UISubstateWindow {
 		}
 	}
 }
+#end

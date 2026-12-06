@@ -1,5 +1,8 @@
 package funkin.editors.charter;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 class CharterNoteHoverer extends CharterNote {
 	public var showHoverer:Bool = false;
 
@@ -87,3 +90,4 @@ class CharterNoteHoverer extends CharterNote {
 		__mousePos.put();
 	}
 }
+#end

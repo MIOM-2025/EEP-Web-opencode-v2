@@ -1,5 +1,8 @@
 package funkin.editors.charter;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 import flixel.text.FlxText.FlxTextFormat;
 import flixel.text.FlxText.FlxTextFormatMarkerPair;
 import funkin.backend.chart.ChartData;
@@ -44,3 +47,4 @@ class VariationCreationScreen extends SongCreationScreen {
 		return super.formatMeta(meta);
 	}
 }
+#end

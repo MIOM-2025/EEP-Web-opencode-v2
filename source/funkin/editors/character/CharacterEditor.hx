@@ -1,11 +1,9 @@
 package funkin.editors.character;
 
 #if web
-/** web 空壳：角色编辑器在 HTML5 上不可用；
- *  Stage.hx 只对它做 Std.isOfType 判断，保留类型即可。 */
+/** web 空壳：编辑器功能在 HTML5 上不可用；核心代码只引用类型。 */
 class CharacterEditor extends funkin.editors.ui.UIState
 {
-	public static var instance:CharacterEditor = null;
 	public function new(?a:Dynamic, ?b:Dynamic, ?c:Dynamic) {
 		super();
 	}
@@ -29,12 +27,8 @@ import funkin.game.Character;
 import haxe.xml.Access;
 import haxe.xml.Printer;
 import funkin.editors.ui.UIImageExplorer.ImageSaveData;
-#if sys
 import sys.FileSystem;
-#end
-#if sys
 import sys.io.File;
-#end
 
 class CharacterEditor extends UIState {
 	static var __character:String;

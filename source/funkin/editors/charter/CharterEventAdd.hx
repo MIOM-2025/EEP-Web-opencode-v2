@@ -1,5 +1,8 @@
 package funkin.editors.charter;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 class CharterEventAdd extends UISliceSprite {
 	var text:UIText;
 	public var sprAlpha:Float = 0;
@@ -76,3 +79,4 @@ class CharterEventAdd extends UISliceSprite {
 		x = global ? Charter.instance.strumLines.members[Charter.instance.strumLines.members.length-1].x + (40*Charter.instance.strumLines.members[Charter.instance.strumLines.members.length-1].keyCount) : -(bWidth);
 	}
 }
+#end

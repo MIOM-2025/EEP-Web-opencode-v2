@@ -1,5 +1,8 @@
 package funkin.editors.charter;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 import flixel.math.FlxPoint;
 import haxe.io.Path;
 
@@ -132,3 +135,4 @@ class NoteTypeButton extends UIButton {
 		super.update(elapsed);
 	}
 }
+#end

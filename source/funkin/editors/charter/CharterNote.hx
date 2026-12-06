@@ -1,5 +1,8 @@
 package funkin.editors.charter;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 import flixel.math.FlxAngle;
 import flixel.math.FlxPoint;
 import flixel.tweens.FlxTween;
@@ -212,3 +215,4 @@ class CharterNote extends UISprite implements ICharterSelectable {
 		}
 	}
 }
+#end

@@ -1,5 +1,8 @@
 package funkin.editors.character;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 import haxe.io.Bytes;
 import flixel.util.typeLimit.OneOfTwo;
 import flixel.text.FlxText.FlxTextFormat;
@@ -95,3 +98,4 @@ class CharacterSpriteScreen extends UISubstateWindow {
 		CoolUtil.safeSaveFile('./.temp/__redo__${Type.getClassName(Type.getClass(FlxG.state))}__${idCounter}.cneisd', UIImageExplorer.serializeSaveDataGlobal(imageExplorer.getSaveData()));
 	}
 }
+#end

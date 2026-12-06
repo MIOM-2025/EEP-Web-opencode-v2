@@ -1,5 +1,8 @@
 package funkin.editors.charter;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 import flixel.math.FlxPoint;
 import funkin.backend.chart.ChartData.ChartMetaData;
 import funkin.editors.extra.PropertyButton;
@@ -170,3 +173,4 @@ class CharterMetaDataScreen extends UISubstateWindow {
 		Charter.instance.vocals.muted = !needsVoicesCheckbox.checked;
 	}
 }
+#end

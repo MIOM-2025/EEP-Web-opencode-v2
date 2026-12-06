@@ -1,5 +1,8 @@
 package funkin.editors.character;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 import haxe.xml.Printer;
 import funkin.game.Character;
 import funkin.editors.ui.UIImageExplorer.ImageSaveData;
@@ -150,3 +153,4 @@ class CharacterCreationScreen extends UISubstateWindow {
 		if (onSave != null) onSave(characterNameTextBox.label.text, imageSaveData, xml);
 	}
 }
+#end

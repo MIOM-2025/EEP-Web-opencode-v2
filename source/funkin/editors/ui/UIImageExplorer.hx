@@ -1,5 +1,8 @@
 package funkin.editors.ui;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 import flixel.util.typeLimit.OneOfTwo;
 import flixel.text.FlxText.FlxTextFormat;
 import flixel.text.FlxText.FlxTextFormatMarkerPair;
@@ -392,3 +395,4 @@ class UIImageExplorer extends UIFileExplorer {
 		super.destroy();
 	}
 }
+#end

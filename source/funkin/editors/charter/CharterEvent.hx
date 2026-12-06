@@ -1,5 +1,8 @@
 package funkin.editors.charter;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 import openfl.display.BitmapData;
 import openfl.geom.ColorTransform;
 import flixel.group.FlxSpriteGroup;
@@ -516,3 +519,4 @@ class EventNumber extends FlxSprite {
 		centerOrigin();
 	}
 }
+#end

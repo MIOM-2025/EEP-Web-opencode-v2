@@ -1,4 +1,7 @@
 package funkin.editors.charter;
+
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
 // ! FUCK YOU CHUF (your biggest fan -lunar) <3
 
 // import flixel.FlxLayer;
@@ -2522,3 +2525,4 @@ typedef PlaytestInfo = {
 	var mutedVocals:Array<Bool>;
 	var waveforms:Array<Int>;
 }
+#end

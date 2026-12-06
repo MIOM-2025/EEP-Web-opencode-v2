@@ -1,5 +1,8 @@
 package funkin.editors.charter;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 import flixel.util.FlxSort;
 import funkin.editors.charter.CharterBackdropGroup.EventBackdrop;
 
@@ -59,3 +62,4 @@ class CharterEventGroup extends FlxTypedGroup<CharterEvent> {
 	public dynamic function sortEventsFilter(i:Int, e1:CharterEvent, e2:CharterEvent)
 		return FlxSort.byValues(FlxSort.ASCENDING, e1.step, e2.step);
 }
+#end

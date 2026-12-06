@@ -1,5 +1,8 @@
 package funkin.editors.charter;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 import flixel.math.FlxPoint;
 import funkin.backend.chart.ChartData.ChartMetaData;
 import funkin.backend.chart.ChartData;
@@ -101,3 +104,4 @@ class ChartDataScreen extends UISubstateWindow {
 		FlxG.cameras.remove(strumLineCam);
 	}
 }
+#end

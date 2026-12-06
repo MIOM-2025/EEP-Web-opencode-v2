@@ -1,5 +1,8 @@
 package funkin.editors.stage;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 import flixel.math.FlxAngle;
 import flixel.math.FlxPoint;
 import flixel.math.FlxRect;
@@ -1383,3 +1386,4 @@ class StageXMLEditScreen extends UISoftcodedWindow {
 		if(saveCallback != null) saveCallback();
 	}
 }
+#end

@@ -1,5 +1,8 @@
 package funkin.editors.character;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 import flixel.util.FlxColor;
 import funkin.editors.stage.StageEditor;
 import funkin.editors.extra.PropertyButton;
@@ -118,3 +121,4 @@ class CharacterInfoScreen extends UISubstateWindow {
 		});
 	}
 }
+#end

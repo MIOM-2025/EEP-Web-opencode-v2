@@ -1,5 +1,8 @@
 package funkin.editors.charter;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 import flixel.util.FlxSort;
 import funkin.backend.system.Conductor;
 
@@ -93,3 +96,4 @@ class CharterNoteGroup extends FlxTypedGroup<CharterNote> {
 		length = len;
 	}
 }
+#end

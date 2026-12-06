@@ -1,5 +1,15 @@
 package funkin.editors.charter;
 
+#if web
+/** web 空壳：编辑器功能在 HTML5 上不可用；核心代码只引用类型。 */
+class CharterSelection extends funkin.editors.EditorTreeMenu
+{
+	public function new() {
+		super();
+	}
+}
+#else
+
 import flixel.util.FlxColor;
 import funkin.backend.chart.Chart;
 import funkin.backend.chart.ChartData;
@@ -155,3 +165,4 @@ class CharterSelectionScreen extends EditorTreeMenuScreen {
 	}
 	#end
 }
+#end

@@ -1,5 +1,15 @@
 package funkin.editors;
 
+#if web
+/** web 空壳：编辑器功能在 HTML5 上不可用；核心代码只引用类型。 */
+class EditorPicker extends MusicBeatSubstate
+{
+	public function new() {
+		super();
+	}
+}
+#else
+
 import flixel.effects.FlxFlicker;
 import flixel.math.FlxPoint;
 
@@ -229,3 +239,4 @@ class EditorPickerOption extends FlxTypedSpriteGroup<FlxSprite> {
 		});
 	}
 }
+#end

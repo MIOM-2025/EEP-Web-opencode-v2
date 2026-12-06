@@ -1,5 +1,8 @@
 package funkin.editors.charter;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 import flixel.group.FlxGroup;
 import flixel.util.FlxColor;
 import funkin.backend.chart.ChartData.ChartEvent;
@@ -380,3 +383,4 @@ class EventButtonNew extends UIButton {
 		deleteIcon.setPosition(deleteButton.x + (10/2), deleteButton.y + 4);
 	}
 }
+#end

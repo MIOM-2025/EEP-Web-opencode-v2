@@ -1,5 +1,8 @@
 package funkin.editors.stage.elements;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 import flixel.util.FlxColor;
 import haxe.xml.Access;
 
@@ -218,3 +221,4 @@ class StageElementButton extends UIButton {
 		return text;
 	}
 }
+#end

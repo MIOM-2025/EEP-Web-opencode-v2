@@ -1,5 +1,8 @@
 package funkin.editors.charter;
 
+// [web-exclude] 引用了 web 下被排除的编辑器类。
+#if !web
+
 import flixel.util.FlxColor;
 import flixel.math.FlxPoint;
 import funkin.backend.chart.ChartData.ChartBookmark;
@@ -63,3 +66,4 @@ class CharterBookmarkCreation extends UISubstateWindow {
 		closeButton.x -= closeButton.bWidth;
 	}
 }
+#end
