@@ -181,7 +181,15 @@ jobs:
             echo "!! docs/index.html 缺少诊断面板注入，中止上传"
             exit 1
           fi
-          ls -la docs/ | head -12
+          # 游戏 JS 必须在（gh-pages 上曾经缺过它，导致页面什么都加载不出来）
+          if [ ! -f docs/eep-web.js ]; then
+            echo "!! docs/ 里缺少 eep-web.js"
+            ls -la docs/ | head -20
+            ls -la export/release/html5/bin/ | head -20
+            exit 1
+          fi
+          echo "docs/eep-web.js: $(wc -c < docs/eep-web.js) 字节"
+          ls -la docs/ | head -14
 
       - name: Upload artifact
         if: always()
@@ -189,6 +197,8 @@ jobs:
         with:
           name: pages-artifact
           path: docs
+          # 默认会跳过隐藏文件；这里显式保留，避免漏掉任何产物
+          include-hidden-files: true
 
       - name: Fail if build failed
         if: always()
