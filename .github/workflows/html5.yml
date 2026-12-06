@@ -82,7 +82,7 @@ jobs:
           set +e
           : > all-errors.log
           for i in $(seq 1 40); do
-            OUT=$(haxelib run openfl build html5 -release -final 2>&1)
+            OUT=$(haxelib run lime build html5 -release -final 2>&1)
             echo "$OUT" >> all-errors.log
             # 抓第一处 "source/xxx.hx:行" 形式的报错文件
             ERR=$(echo "$OUT" | grep -oE '(source|mods)/[^ :]+\.hx:[0-9]+' | head -1 | cut -d: -f1)
@@ -97,15 +97,15 @@ jobs:
           find source mods -name '*.hx.collecting' 2>/dev/null | while read f; do mv "$f" "${f%.collecting}"; done
           python3 .github/scripts/summarize_errors.py all-errors.log
 
-      # 用 openfl 的命令而不是裸 lime：openfl 的 run 脚本会设置 -D openfl 并
-      # 适配 lime 的模板，裸 lime 会把游戏主类当成 lime.app.Application 用
-      # （报 Main has no field meta/createWindow/preloader）。
-      - name: Build HTML5 (via openfl)
+      # 用 lime 构建（openfl build 不产出游戏 JS，只留一个空的 lib/ 目录）；
+      # "主类被当成 lime.app.Application" 的问题由 patch_libs.py 替换模板解决，
+      # 不需要换成 openfl 命令。
+      - name: Build HTML5
         if: always()
         continue-on-error: true
         run: |
           set -o pipefail
-          haxelib run openfl build html5 -release -final 2>&1 | tee build.log
+          haxelib run lime build html5 -release -final 2>&1 | tee build.log
 
       # ===== 构建后：注入 web 运行必需的机制 =====
       # 1) 生成资源清单 asset-ids.js（window.__CNE_ASSETS）
