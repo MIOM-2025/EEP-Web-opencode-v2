@@ -40,42 +40,90 @@ class ModsFolderLibrary extends AssetLibrary implements IModsAssetLibrary {
 	private var editedTimes:Map<String, Float> = [];
 	public var _parsedAsset:String = null;
 
+	/**
+	 * web 下没有文件系统，改用页面注入的内存磁盘：
+	 *   window.__CNE_ALL      —— 全部资源路径（构建时扫描产物生成）
+	 *   window.__CNE_FS_MAP   —— 已拉成 blob 的资源
+	 *   window.__CNE_FS_IMAGES—— 已解码完成的 <img>（同步建 BitmapData 要用）
+	 */
+	#if html5
+	static function __fsAll():Dynamic
+		return untyped js.Browser.window.__CNE_ALL;
+
+	static function __fsHas(path:String):Bool {
+		var all:Dynamic = __fsAll();
+		if (all == null) return false;
+		return Reflect.field(all, path) != null;
+	}
+
+	static function __fsKeys():Array<String> {
+		var all:Dynamic = __fsAll();
+		if (all == null) return [];
+		return Reflect.fields(all);
+	}
+	#end
+
+	/** 资源的修改时间：web 上没有文件系统，返回 0（缓存永不过期即可） */
+	static function __editedTime(path:String):Float {
+		#if sys
+		return FileSystem.stat(path).mtime.getTime();
+		#else
+		return 0;
+		#end
+	}
+
 	public function getEditedTime(asset:String):Null<Float> {
 		return editedTimes[asset];
 	}
 
 	public override function getAudioBuffer(id:String):AudioBuffer {
+		#if html5
+		// web：走 openfl/utils/Assets.hx 的内存磁盘兜底，这里不直接读文件
+		return null;
+		#end
 		if (!exists(id, "SOUND"))
 			return null;
 		var path = getAssetPath();
-		editedTimes[id] = FileSystem.stat(path).mtime.getTime();
+		editedTimes[id] = __editedTime(path);
 		var e = AudioBuffer.fromFile(path);
 		// LimeAssets.cache.audio.set('$libName:$id', e);
 		return e;
 	}
 
 	public override function getBytes(id:String):Bytes {
+		#if html5
+		// web：走 openfl/utils/Assets.hx 的内存磁盘兜底，这里不直接读文件
+		return null;
+		#end
 		if (!exists(id, "BINARY"))
 			return null;
 		var path = getAssetPath();
-		editedTimes[id] = FileSystem.stat(path).mtime.getTime();
+		editedTimes[id] = __editedTime(path);
 		var e = Bytes.fromFile(path);
 		return e;
 	}
 
 	public override function getFont(id:String):Font {
+		#if html5
+		// web：走 openfl/utils/Assets.hx 的内存磁盘兜底，这里不直接读文件
+		return null;
+		#end
 		if (!exists(id, "FONT"))
 			return null;
 		var path = getAssetPath();
-		editedTimes[id] = FileSystem.stat(path).mtime.getTime();
+		editedTimes[id] = __editedTime(path);
 		return ModsFolder.registerFont(Font.fromFile(path));
 	}
 
 	public override function getImage(id:String):Image {
+		#if html5
+		// web：走 openfl/utils/Assets.hx 的内存磁盘兜底，这里不直接读文件
+		return null;
+		#end
 		if (!exists(id, "IMAGE"))
 			return null;
 		var path = getAssetPath();
-		editedTimes[id] = FileSystem.stat(path).mtime.getTime();
+		editedTimes[id] = __editedTime(path);
 
 		var e = Image.fromFile(path);
 		return e;
@@ -96,6 +144,23 @@ class ModsFolderLibrary extends AssetLibrary implements IModsAssetLibrary {
 		if (!folder.endsWith("/")) folder += "/";
 		if (!__parseAsset(folder)) return [];
 		var path = getAssetPath();
+		#if html5
+		// web：没有目录可读，从内存磁盘的路径集合里推导
+		var base = path;
+		if (!base.endsWith("/")) base += "/";
+		var result:Array<String> = [];
+		var seen = new Map<String, Bool>();
+		for (k in __fsKeys()) {
+			if (!k.startsWith(base)) continue;
+			var rest = k.substr(base.length);
+			if (rest == "") continue;
+			var slash = rest.indexOf("/");
+			var name = slash < 0 ? rest : rest.substr(0, slash);
+			var isFolder = slash >= 0;
+			if (isFolder == folders && !seen.exists(name)) { seen.set(name, true); result.push(name); }
+		}
+		return result;
+		#else
 		try {
 			var result:Array<String> = [];
 			for(e in FileSystem.readDirectory(path))
@@ -106,11 +171,16 @@ class ModsFolderLibrary extends AssetLibrary implements IModsAssetLibrary {
 			// woops!!
 		}
 		return [];
+		#end
 	}
 
 	public override function exists(asset:String, type:String):Bool {
 		if(!__parseAsset(asset)) return false;
+		#if html5
+		return __fsHas(getAssetPath());
+		#else
 		return FileSystem.exists(getAssetPath());
+		#end
 	}
 
 	private function getAssetPath() {

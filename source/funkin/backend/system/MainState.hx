@@ -82,8 +82,10 @@ class MainState extends FlxState {
 		Paths.assetsTree.reset();
 
 		#if MOD_SUPPORT
+		#if !html5
 		inline function isDirectory(path:String):Bool
 			return FileSystem.exists(path) && FileSystem.isDirectory(path);
+		#end
 
 		inline function ltrim(str:String, prefix:String):String
 			return str.substr(prefix.length).ltrim();
@@ -91,6 +93,7 @@ class MainState extends FlxState {
 		inline function loadLib(path:String, name:String)
 			Paths.assetsTree.addLibrary(ModsFolder.loadModLib(path, name));
 
+		#if !html5
 		var _lowPriorityAddons:Array<AddonInfo> = [];
 		var _highPriorityAddons:Array<AddonInfo> = [];
 		var _noPriorityAddons:Array<AddonInfo> = [];
@@ -131,15 +134,18 @@ class MainState extends FlxState {
 
 		for (addon in _lowPriorityAddons)
 			loadLib(addon.path, ltrim(addon.name, "[LOW]"));
+		#end
 
 		if (ModsFolder.currentModFolder != null)
 			loadLib(ModsFolder.modsPath + ModsFolder.currentModFolder, ModsFolder.currentModFolder);
 
+		#if !html5
 		for (addon in _noPriorityAddons)
 			loadLib(addon.path, addon.name);
 
 		for (addon in _highPriorityAddons)
 			loadLib(addon.path, ltrim(addon.name, "[HIGH]"));
+		#end
 		#end
 
 		Flags.reset();

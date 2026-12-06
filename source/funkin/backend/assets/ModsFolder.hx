@@ -204,6 +204,18 @@ class ModsFolder {
 	 */
 	public static var loadedModLibs:Array<ModsFolderLibrary> = [];
 
+	/**
+	 * 为某个 mod（或 addon）建一个资源库并登记。
+	 *
+	 * 原版靠 LIB_ 机制维护，v2 重写 ModsFolder 时丢了，但 MainState 仍在调用它。
+	 * web 上资源库从内存磁盘取数据（见 ModsFolderLibrary 的 html5 分支）。
+	 */
+	public static function loadModLib(path:String, name:String):ModsFolderLibrary {
+		var lib = new ModsFolderLibrary(path, name, name);
+		if (!loadedModLibs.contains(lib)) loadedModLibs.push(lib);
+		return lib;
+	}
+
 	public static function getLoadedMods():Array<String>
 	{
 		var out:Array<String> = [];
