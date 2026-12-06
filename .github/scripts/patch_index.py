@@ -100,6 +100,14 @@ GATE = """<script>
 
   document.addEventListener('pointerdown', window.__cneStart, true);
   document.addEventListener('keydown', window.__cneStart, true);
+
+  // 打开页面就自动开始预热资源，让用户能看到"正在载入资源 x/y"的进度；
+  // 真正启动引擎仍然等第一次手势（浏览器要求用户交互后才允许启动音频）。
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { window.__cneStart(); });
+  } else {
+    window.__cneStart();
+  }
 })();
 </script>
 <div id="cne-gate" style="position:fixed;inset:0;z-index:2147483640;display:flex;align-items:center;justify-content:center;background:#0d0d12;color:#e8e8f0;font:600 20px system-ui,sans-serif;cursor:pointer;user-select:none;text-align:center"><div>点击开始<br><span style="font:400 13px system-ui,sans-serif;opacity:.65">tap to start</span></div></div>"""
