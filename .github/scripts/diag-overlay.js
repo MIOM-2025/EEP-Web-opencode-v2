@@ -282,6 +282,17 @@
     logBox.scrollTop = logBox.scrollHeight;
   }
 
+  // 同步"日志筛选"按钮的高亮状态（原来漏了定义，点按钮会抛 ReferenceError）
+  function syncTabs() {
+    var bar = logBar;
+    if (!bar) return;
+    for (var i = 0; i < bar.children.length; i++) {
+      var b = bar.children[i];
+      if (!b.dataset || !b.dataset.lv) continue;
+      b.style.cssText = btnCss(b.dataset.lv === logFilter);
+    }
+  }
+
   function renderNet() {
     var lines = [];
     lines.push('请求总数: ' + net.total + '   失败: ' + net.failed);
@@ -352,6 +363,47 @@
     if (sb) sb.textContent = L.join('\n');
   }
 
+  // ---------- 日志上传：把浏览器里的日志送到服务端，agent 可以直接读 ----------
+  // 只发新增的条目（增量），避免每次重发全量。
+  var uploadCursor = 0;
+  var uploadFails = 0;
+  function uploadLogs(force) {
+    try {
+      if (!logs.length) return;
+      if (!force && logs.length - uploadCursor < 20) return;   // 攒够 20 条再发
+      var batch = logs.slice(uploadCursor);
+      if (!batch.length) return;
+      uploadCursor = logs.length;
+      var text = batch.map(function (e) {
+        return "[" + (e.t / 1000).toFixed(2) + "s][" + e.lvl + "] " + e.text;
+      }).join("\n");
+      fetch("/__log", { method: "POST", body: text }).catch(function () { uploadFails++; });
+    } catch (e) {}
+  }
+
+  // ---------- 自动摘要：每隔一段时间把关键数据写进日志 ----------
+  // 这样即使面板点不开，用户"下载"日志也能把现场完整带出来。
+  var lastSummary = 0;
+  function autoSummary() {
+    var now = Date.now();
+    if (now - lastSummary < 5000) return;
+    lastSummary = now;
+    var c = canvasInfo(), m = mem();
+    var fsMap = 0, fsAll = 0;
+    try { fsMap = Object.keys(window.__CNE_FS_MAP || {}).length; } catch (e) {}
+    try { fsAll = Object.keys(window.__CNE_ALL || {}).length; } catch (e) {}
+    push("log", "[诊断摘要] t=" + ((now - T0) / 1000).toFixed(1) + "s" +
+      " fps=" + fps.fps + " min/max=" + (fps.min === 999 ? "-" : fps.min) + "/" + fps.max +
+      " 帧数=" + fps.frames + " 卡顿帧=" + fps.longFrames +
+      " 堆=" + (m.heap == null ? "?" : m.heap + "MB") +
+      " canvas=" + c.count + (c.count ? "(" + c.css + " attr=" + c.attr + " ctx=" + c.ctx + " lost=" + c.lost + ")" : "") +
+      " blob=" + fsMap + " 登记=" + fsAll +
+      " 门=" + (document.getElementById("cne-gate") ? "在" : "消失") +
+      " 启动=" + !!window.__cneStarted +
+      " 请求=" + net.total + "(失败" + net.failed + ")");
+    uploadLogs(true);
+  }
+
   // ---------- 启动 ----------
   function boot() {
     build();
@@ -362,8 +414,13 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
+  setInterval(autoSummary, 2000);
+  window.addEventListener('beforeunload', function () { uploadLogs(true); });
+  window.addEventListener('pagehide', function () { uploadLogs(true); });
 
   // 对外暴露，方便从控制台调用
+  window.__cneDiagUpload = function () { uploadLogs(true); };
+
   window.__cneDiagDump = function () {
     return {
       fps: { fps: fps.fps, min: fps.min, max: fps.max, jitter: fps.jitter, frames: fps.frames, longFrames: fps.longFrames },
