@@ -133,6 +133,29 @@ class ModsFolder {
 				}
 			}
 		}
+		#elseif html5
+		// web 下没有文件系统，无法列目录。
+		// 改从资源清单（页面注入的 window.__CNE_ASSETS）里提取 mods/<名字>/ 的唯一目录名——
+		// 这正是构建时扫出来的那份清单，mod 的文件都在里面。
+		var list:Dynamic = untyped js.Browser.window.__CNE_ASSETS;
+		if (list != null)
+		{
+			var i:Int = 0;
+			while (i < list.length)
+			{
+				var id:Dynamic = list[i].id;
+				i++;
+				if (id == null) continue;
+				var path:String = StringTools.urlDecode(Std.string(id));
+				if (!StringTools.startsWith(path, modsPath)) continue;
+				var rest:String = path.substr(modsPath.length);
+				var slash:Int = rest.indexOf("/");
+				if (slash <= 0) continue;
+				var name:String = rest.substr(0, slash);
+				if (name != "" && !availableMods.contains(name)) availableMods.push(name);
+			}
+		}
+		trace('[CNE-MODS] web 下从资源清单解析到 ' + availableMods.length + ' 个 mod: ' + availableMods.join(", "));
 		#end
 	}
 
@@ -153,6 +176,13 @@ class ModsFolder {
 		if (!FileSystem.exists(fullPath))
 		{
 			trace("Mod folder does not exist: " + fullPath);
+			return;
+		}
+		#elseif html5
+		// web 下没有文件系统，用清单里解析出的列表判断
+		if (!availableMods.contains(modName))
+		{
+			trace("[CNE-MODS] 未知 mod（不在资源清单里）: " + modName);
 			return;
 		}
 		#end
