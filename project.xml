@@ -131,18 +131,22 @@
 	<haxedef name="no-deprecation-warnings"/>
 	<haxedef name="DISCORD_DISABLE_IO_THREAD" if="DISCORD_RPC"/>
 
-	<!-- Libraries installed via workflow with specific commits from libs.xml -->
-	<!-- <haxelib name="flixel" /> -->
-	<!-- <haxelib name="flixel-addons" /> -->
+	<!-- 依赖本身由 libs.xml / workflow 安装，但下面这些 haxelib 声明必须保留：
+	     只有声明了，lime 才会解析它们（链式 flixel -> openfl -> lime），
+	     templatePaths 才不为空，否则报 "Could not find template file: html5/hxml" 并在最后一步死掉。 -->
+	<haxelib name="flixel" />
+	<haxelib name="flixel-addons" />
+	<haxelib name="openfl" />
+	<haxelib name="lime" />
 
 	<!-- hxvlc 不支持 HTML5，Web 使用自定义视频实现 -->
 	<!-- <haxelib name="hxvlc" if="VIDEO_CUTSCENES" /> -->
 	<haxelib name="away3d" if="THREE_D_SUPPORT" />
 	<haxelib name="format" />
-	<!-- <haxelib name="flxanimate" unless="web" /> installed via workflow from cne-flxanimate fork -->
+	<haxelib name="flxanimate" />
 	<haxelib name="nape-haxe4" if="NAPE_ENABLED"/>
 
-	<!-- <haxelib name="hscript-improved" /> installed via workflow from CodenameCrew fork -->
+	<haxelib name="hscript-improved" />
 	<haxelib name="hxdiscord_rpc" if="DISCORD_RPC"/>
 	<haxelib name="markdown" />
 	<haxelib name="hxcpp-debug-server" if="TEST_BUILD debug" />

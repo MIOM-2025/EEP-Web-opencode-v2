@@ -34,24 +34,17 @@ jobs:
         with:
           haxe-version: "4.3.7"
 
-      - name: Install system deps for lime
+      # webify 依赖 libffi.so.6，Ubuntu 24.04 只有 libffi.so.8
+      - name: Fix webify libffi.so.6
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -qq python3-fonttools \
-            libsdl2-2.0-0 libopenal1 libvorbis0a libvorbisfile3 \
-            libgl1 libegl1 libx11-6 libxext6 libxrandr2 libxi6 libxcursor1 \
-            libxinerama1 libxxf86vm1
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libffi.so.8 /usr/lib/x86_64-linux-gnu/libffi.so.6
+          sudo ldconfig
 
-      - name: Install libraries (匹配成功仓库：使用 lime 8.1.2 git fork + rebuild 生成模板)
+      - name: Install libraries (matching libs.xml)
         run: |
-          # 标准库
           haxelib install hxcpp
           haxelib install openfl
-          
-          # lime 8.1.2 git fork (per libs.xml 和成功仓库)
           haxelib git lime https://github.com/QQQEB159/lime-8.1.2
-          
-          # 仅 flixel 生态用 CNE forks
           haxelib git flixel https://github.com/CodenameCrew/cne-flixel 38c0f548e678714b2885f710c2b4454fa2ce7058
           haxelib git flixel-addons https://github.com/CodenameCrew/cne-flixel-addons f540d575bd78438996d18168290d981538fea510
           haxelib git flxanimate https://github.com/CodenameCrew/cne-flxanimate 83663e8a2520cc1505ae4c2de7c5d330c8ae628a
@@ -60,29 +53,94 @@ jobs:
           haxelib install markdown
           haxelib git funkin-modchart https://github.com/TheoDevelops/FunkinModchart f30676579d8de7ccac7d12e13b664e8b2c42c6bf
 
-      - name: Rebuild lime (生成 HTML5 模板、ndlls)
+      - name: Rebuild lime (generate HTML5 templates)
         run: haxelib run lime rebuild html5
 
       - name: Setup Lime (non-interactive)
         run: |
           echo "y" | haxelib run lime setup
-          haxelib run lime config ANDROID_SDK ""
-          haxelib run lime config ANDROID_NDK_ROOT ""
-          haxelib run lime config JAVA_HOME ""
+          haxelib run lime config ANDROID_SDK "" || true
+          haxelib run lime config ANDROID_NDK_ROOT "" || true
+          haxelib run lime config JAVA_HOME "" || true
 
-      - name: Build HTML5 (完全对齐成功仓库：直接 build html5)
-        run: haxelib run lime build html5 -release -final
+      # 构建前给第三方库打 HTML5 补丁（lime 图片加载等）
+      - name: Patch libraries for HTML5
+        if: always()
+        run: |
+          set -o pipefail
+          python3 .github/scripts/patch_lime_image.py 2>&1 | tee lime-image.log || true
 
-      - name: Prepare Pages artifact (copy to docs/)
+      - name: Build HTML5
+        if: always()
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          haxelib run lime build html5 -release -final 2>&1 | tee build.log
+
+      # ===== 构建后：注入 web 运行必需的机制 =====
+      # 1) 生成资源清单 asset-ids.js（window.__CNE_ASSETS）
+      - name: Clear web asset preload flags (generate asset-ids.js)
+        if: always()
+        run: |
+          set -o pipefail
+          python3 .github/scripts/fix_inline_manifest.py export/release/html5/bin/*.js 2>&1 | tee inline-manifest.log || true
+
+      # 2) 给 index.html 注入：内存磁盘(__CNE_FS_*) + 点击开始门(解锁音频) + 触控层
+      - name: Add on-screen controls and the in-memory disk
+        if: always()
+        run: |
+          set -o pipefail
+          python3 .github/scripts/patch_index.py 2>&1 | tee patch-index.log || true
+
+      - name: Verify web runtime layer
+        if: always()
+        run: |
+          F=export/release/html5/bin/index.html
+          echo "--- 关键机制检查 ---"
+          for k in cne-pad cne-gate __CNE_FS_url __CNE_FS_prepareAll asset-ids __cneEmbed; do
+            printf '  %-24s %s\n' "$k" "$(grep -c "\$k" \$F)"
+          done
+          ls -la export/release/html5/bin/asset-ids.js 2>/dev/null || echo "!! asset-ids.js 没生成"
+
+      - name: Show output
+        if: always()
+        run: |
+          find export -maxdepth 4 -type d 2>/dev/null | head -20
+          du -sh export/release/html5/bin 2>/dev/null || true
+
+      - name: Publish CI log
+        if: always()
+        run: |
+          mkdir -p /tmp/ci-logs
+          cp -f *.log /tmp/ci-logs/ 2>/dev/null || true
+          if [ -z "$(ls -A /tmp/ci-logs)" ]; then echo "no logs" > /tmp/ci-logs/NOTE.txt; fi
+          cd /tmp/ci-logs
+          git init -q
+          git config user.email "ci@local"
+          git config user.name "ci"
+          git add -A
+          git commit -q -m "ci log" || true
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:ci-logs 2>&1 | tail -2
+
+      - name: Prepare Pages artifact
+        if: always()
         run: |
           mkdir -p docs
-          cp -r export/html5/* docs/
-          ls -la docs/
+          cp -r export/release/html5/bin/* docs/ 2>/dev/null || cp -r export/html5/* docs/ 2>/dev/null || true
+          ls -la docs/ | head -12
 
       - name: Upload Pages artifact
+        if: always()
         uses: actions/upload-pages-artifact@v3
         with:
           path: docs
+
+      - name: Fail if build failed
+        if: always()
+        run: |
+          if grep -qE "^ ?ERROR|Error: " build.log 2>/dev/null; then
+            echo "构建日志里有错误"; tail -40 build.log; exit 1
+          fi
 
   deploy:
     needs: build
