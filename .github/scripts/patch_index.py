@@ -31,6 +31,22 @@ if os.path.exists(PAD):
     else:
         html = html + NEWLINE + pad
 
+# ---------- 1.5 引用 asset-ids.js（资源清单，由 gen_asset_ids.py 生成）----------
+# 内存磁盘的预热列表就来自它；HTML 里没有这个 <script>，__CNE_ASSETS 就是空的，
+# 于是登记=0、blob=0，所有资源查询都会失败。
+if "asset-ids.js" not in html:
+    tag = '<script type="text/javascript" src="./asset-ids.js"></script>'
+    m0 = re.search(r"<script[^>]*src=", html)
+    if m0:
+        html = html[:m0.start()] + tag + NEWLINE + html[m0.start():]
+    elif "</head>" in html:
+        html = html.replace("</head>", tag + NEWLINE + "</head>", 1)
+    else:
+        html = tag + NEWLINE + html
+    print("  [ok] 已引用 asset-ids.js（资源清单）")
+else:
+    print("  [skip] asset-ids.js 已引用")
+
 # ---------- 2. 门 + 内存磁盘 ----------
 GATE = """<script>
 (function () {
