@@ -1,6 +1,9 @@
 
 package funkin.editors.character;
 
+// [web-exclude] 引用了被排除的 CharacterAnimsWindow；整体排除。
+#if !web
+
 import funkin.backend.FlxAnimate;
 import haxe.io.Path;
 import funkin.editors.character.CharacterInfoScreen.CharacterExtraInfo;
@@ -280,3 +283,4 @@ class CharacterPropertiesWindow extends UISliceSprite {
 		super.draw();
 	}
 }
+#end
