@@ -131,12 +131,12 @@ class UIImageExplorer extends UIFileExplorer {
 				} else if(file == "Animation.json")
 					hasAnimationJson = true;
 
-#end
 				if(hasAnimationJson && foundSpritemapJson) {
 					isAtlas = true;
 					break;
 				}
 			}
+#end
 		}
 
 		// IF ATLAS FIND SPRITMAPS
