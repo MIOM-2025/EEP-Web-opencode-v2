@@ -144,9 +144,9 @@ class UIImageExplorer extends UIFileExplorer {
 		var spritemapImages:Array<String> = [];
 		if(isAtlas) {
 			// this doesn't check for gaps in the numbering
+#if !web
 			for(file in files)
 				if(SPRITEMAP_JSON_REGEX.match(file))
-#if !web
 					spritemaps.push(file);
 
 			spritemaps.sort(Reflect.compare);
