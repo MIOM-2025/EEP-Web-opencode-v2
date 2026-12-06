@@ -388,7 +388,25 @@
     if (now - lastSummary < 5000) return;
     lastSummary = now;
     var c = canvasInfo(), m = mem();
-    var fsMap = 0, fsAll = 0;
+    var fsMap = 0, fsAll = 0, fsImgs = 0;
+    var probe = "-";
+    try {
+      fsImgs = Object.keys(window.__CNE_FS_IMAGES || {}).length;
+      // 探测几个关键资源在内存磁盘里的可见性
+      var keys = ['assets/images/menus/transitionSpr.png', 'flixel/images/logo/default.png',
+                  'assets/images/alphabet.png', 'assets/data/alphabet.xml'];
+      var res = [];
+      for (var q = 0; q < keys.length; q++) {
+        var k = keys[q], hit = "?";
+        try {
+          hit = "M" + (window.__CNE_FS_MAP && window.__CNE_FS_MAP[k] ? "1" : "0") +
+                "I" + (window.__CNE_FS_IMAGES && window.__CNE_FS_IMAGES[k] ? "1" : "0") +
+                "A" + (window.__CNE_ALL && window.__CNE_ALL[k] ? "1" : "0");
+        } catch (e) {}
+        res.push(k.split("/").pop() + "=" + hit);
+      }
+      probe = res.join(" ");
+    } catch (e) {}
     try { fsMap = Object.keys(window.__CNE_FS_MAP || {}).length; } catch (e) {}
     try { fsAll = Object.keys(window.__CNE_ALL || {}).length; } catch (e) {}
     push("log", "[诊断摘要] t=" + ((now - T0) / 1000).toFixed(1) + "s" +
@@ -396,10 +414,11 @@
       " 帧数=" + fps.frames + " 卡顿帧=" + fps.longFrames +
       " 堆=" + (m.heap == null ? "?" : m.heap + "MB") +
       " canvas=" + c.count + (c.count ? "(" + c.css + " attr=" + c.attr + " ctx=" + c.ctx + " lost=" + c.lost + ")" : "") +
-      " blob=" + fsMap + " 登记=" + fsAll +
+      " blob=" + fsMap + " 已解码图=" + fsImgs + " 登记=" + fsAll +
       " 门=" + (document.getElementById("cne-gate") ? "在" : "消失") +
       " 启动=" + !!window.__cneStarted +
       " 请求=" + net.total + "(失败" + net.failed + ")");
+    push("log", "[资源探测 M=blob I=已解码图 A=已登记] " + probe);
     uploadLogs(true);
   }
 
