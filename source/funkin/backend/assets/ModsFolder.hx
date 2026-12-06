@@ -10,7 +10,9 @@ import openfl.utils.AssetManifest;
 
 using StringTools;
 #if (MOD_SUPPORT && !html5)
+#if sys
 import sys.FileSystem;
+#end
 #end
 
 #if (mobile || html5)
