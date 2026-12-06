@@ -1,6 +1,16 @@
 package funkin.editors.charter;
 
 #if web
+/** web 空壳：谱面选择菜单；PlayState 只把它当 Class<EditorTreeMenu> 交给 SaveWarning。 */
+class CharterSelection extends funkin.editors.EditorTreeMenu
+{
+	public function new() {
+		super();
+	}
+}
+#else
+
+#if web
 /** web 空壳：编辑器功能在 HTML5 上不可用；核心代码只引用类型。 */
 class CharterSelection extends funkin.editors.EditorTreeMenu
 {
@@ -165,4 +175,5 @@ class CharterSelectionScreen extends EditorTreeMenuScreen {
 	}
 	#end
 }
+#end
 #end

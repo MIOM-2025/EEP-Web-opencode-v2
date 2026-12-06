@@ -1,7 +1,23 @@
 package funkin.editors.charter;
 
-// [web-exclude] 引用了 web 下被排除的编辑器类。
-#if !web
+#if web
+/** web 空壳：谱面编辑器在 HTML5 上不可用；
+ *  Conductor / PlayState / PauseSubState 等核心代码会读它的静态字段，
+ *  这里保留这些成员（值恒为"未在编辑"），保证逻辑安全。 */
+class Charter {
+	public static var instance:Charter = null;
+	public static var undos:{unsaved:Bool} = {unsaved: false};
+	public static var startHere:Bool = false;
+	public static var startTime:Float = 0;
+	public static var selection:Dynamic = null;
+	public var leftEventsGroup:{members:Array<Dynamic>} = {members: []};
+	public var rightEventsGroup:{members:Array<Dynamic>} = {members: []};
+	public function new() {}
+	public function __clearStatics():Void {}
+	public static function saveEverything(?b:Bool):Void {}
+}
+#else
+
 // ! FUCK YOU CHUF (your biggest fan -lunar) <3
 
 // import flixel.FlxLayer;
