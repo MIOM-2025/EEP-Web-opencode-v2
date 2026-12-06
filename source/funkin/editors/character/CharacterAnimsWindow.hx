@@ -1,5 +1,8 @@
 package funkin.editors.character;
 
+// [web-exclude] 角色动画编辑器部件；依赖 web 下不可用的 flxanimate 符号类型。
+#if !web
+
 import flixel.util.typeLimit.OneOfTwo;
 import funkin.backend.utils.XMLUtil.AnimData;
 import flixel.animation.FlxAnimation;
@@ -171,3 +174,4 @@ class CharacterAnimsWindow extends UIButtonList<CharacterAnimButton> {
 		return null;
 	}
 }
+#end
