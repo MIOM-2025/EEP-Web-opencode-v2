@@ -20,6 +20,17 @@ class CustomShader extends FunkinShader {
 	 * @param glslVersion GLSL version to use. Defaults to `120`.
 	 */
 	public function new(name:String, ?vertPath:String, ?fragPath:String, glslVersion:String = null) {
+		#if html5
+		// 排查渲染问题：web 下先不使用任何自定义着色器。
+		// 传 null 会让 FunkinShader 回退到 flixel 的默认模板（有效但不做自定义效果），
+		// 这样能判断"画面出不来"是不是着色器编译失败导致的。
+		fileName = name;
+		path = "web-disabled/" + name;
+		fragFileName = path + ".frag";
+		vertFileName = path + ".vert";
+		super(null, null, glslVersion);
+		return;
+		#end
 		if (glslVersion == null) glslVersion = Flags.DEFAULT_GLSL_VERSION;
 		
 		#if html5
