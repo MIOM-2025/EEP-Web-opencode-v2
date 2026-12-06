@@ -126,11 +126,22 @@ class Assets
 		if (image == null)
 		{
 			var imgs:Dynamic = untyped js.Browser.window.__CNE_FS_IMAGES;
+			var hasKey:Bool = false;
 			if (imgs != null)
 			{
 				var el:Dynamic = Reflect.field(imgs, id);
-				if (el != null) image = lime.graphics.Image.fromImageElement(cast el);
+				hasKey = el != null;
+				if (el != null) {
+					try {
+						var made = lime.graphics.Image.fromImageElement(cast el);
+						image = made;
+						trace('[CNE-IMG] 兜底命中 ' + id + ' -> ' + (made != null) + ' ' + (made != null ? (made.width + "x" + made.height) : ""));
+					} catch (e:Dynamic) {
+						trace('[CNE-IMG] fromImageElement 抛错 ' + id + ' -> ' + Std.string(e));
+					}
+				}
 			}
+			if (image == null) trace('[CNE-IMG] 兜底未命中 ' + id + '  (imgs=' + (imgs != null) + ' hasKey=' + hasKey + ')');
 		}
 		#end
 
