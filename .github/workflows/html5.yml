@@ -109,11 +109,14 @@ jobs:
 
       # ===== 构建后：注入 web 运行必需的机制 =====
       # 1) 生成资源清单 asset-ids.js（window.__CNE_ASSETS）
-      - name: Clear web asset preload flags (generate asset-ids.js)
+      # 生成 asset-ids.js（window.__CNE_ASSETS）—— 项目自己的 openfl/utils/Assets.hx
+      # 会先查 window.__CNE_FS_url，那张表由这里提供的清单击预热出来。
+      # 不解析 manifest（AMF 有引用机制不可靠），直接扫描产物目录。
+      - name: Generate asset-ids.js
         if: always()
         run: |
           set -o pipefail
-          python3 .github/scripts/fix_inline_manifest.py export/release/html5/bin/*.js 2>&1 | tee inline-manifest.log || true
+          python3 .github/scripts/gen_asset_ids.py export/release/html5/bin 2>&1 | tee inline-manifest.log || true
 
       # 2) 给 index.html 注入：内存磁盘(__CNE_FS_*) + 点击开始门(解锁音频) + 触控层
       - name: Add on-screen controls and the in-memory disk
