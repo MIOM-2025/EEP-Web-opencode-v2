@@ -1,5 +1,8 @@
 package funkin.backend.assets;
 
+// [web-exclude] 从 zip 加载 mod，依赖 sys 的文件 API；web 上 mod 走资源清单，不需要它。
+#if !html5
+
 import haxe.io.Path;
 import lime.graphics.Image;
 import lime.media.AudioBuffer;
@@ -164,4 +167,5 @@ class ZipFolderLibrary extends AssetLibrary implements IModsAssetLibrary {
 		return basePath = value;
 	}
 }
+#end
 #end
