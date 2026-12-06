@@ -204,6 +204,19 @@ class ModsFolder {
 	 */
 	public static var loadedModLibs:Array<ModsFolderLibrary> = [];
 
+	/** 已登记的字体（原版有 registerFont，v2 重写时丢了，ModsFolderLibrary 仍在调用）。 */
+	public static var loadedFonts:Array<Dynamic> = [];
+
+	public static function registerFont<T>(font:T):T {
+		if (font != null && !loadedFonts.contains(cast font)) loadedFonts.push(cast font);
+		return font;
+	}
+
+	/** 可用 mod 列表（web 下由 loadMods 从资源清单解析）。 */
+	public static function getModsList():Array<String> {
+		return availableMods;
+	}
+
 	/**
 	 * 为某个 mod（或 addon）建一个资源库并登记。
 	 *

@@ -191,7 +191,7 @@ class ModsFolderLibrary extends AssetLibrary implements IModsAssetLibrary {
 		if (!editedTimes.exists(asset))
 			return false;
 		var editedTime = editedTimes[asset];
-		if (editedTime == null || editedTime < FileSystem.stat(getPath(asset)).mtime.getTime()) {
+		if (editedTime == null || editedTime < __editedTime(getPath(asset))) {
 			// destroy already existing to prevent memory leak!!!
 			/*var asset = cache[asset];
 			if (asset != null) {

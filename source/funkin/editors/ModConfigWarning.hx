@@ -10,7 +10,7 @@ class ModConfigWarning extends UIState {
 	var library:ModsFolderLibrary = null;
 	var goToState:Class<FlxState>;
 
-	public static inline var defaultModConfigText = [
+	public static var defaultModConfigText = [
 		'[Common] # This section applies the \'MOD_\' prefix to the flags so you don\'t have to.',
 		'NAME="YOUR MOD NAME HERE"',
 		'DESCRIPTION="YOUR MOD DESCRIPTION HERE"',
