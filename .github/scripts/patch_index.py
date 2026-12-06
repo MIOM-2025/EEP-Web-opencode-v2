@@ -26,14 +26,34 @@ GATE = """<script>
 
   // every asset is pulled into an in-memory disk once; the engine then loads
   // from these blob urls (or the warmed browser cache) instead of the network
-  window.__CNE_FS_MAP = window.__CNE_FS_MAP || {};
+  window.__CNE_FS_MAP = window.__CNE_FS_MAP || {};   // 路径 -> blob URL（图片/字体/文本）
+  // 所有已知资源路径（含音频/视频）。这些只用于 exists() 判定，不建 blob：
+  // 给上千个音视频建 blob 会把首次启动拖死。
+  window.__CNE_ALL = window.__CNE_ALL || {};
   window.__CNE_FS_TEXT = window.__CNE_FS_TEXT || {};
   window.__CNE_FS_IMAGES = window.__CNE_FS_IMAGES || {};
   window.__CNE_FS_url = function (path) {
     if (!path) return null;
     var k = String(path).replace(/^\.\//, '');
+    var dec = decodeURIComponent(k);
     var m = window.__CNE_FS_MAP;
-    return m[k] || m[decodeURIComponent(k)] || null;
+    if (m[k]) return m[k];
+    if (m[dec]) return m[dec];
+    // 只登记过路径（音频等）：返回占位真值让 Assets.exists() 判为存在，
+    // 真正加载仍由 lime 按原 URL 完成。
+    var all = window.__CNE_ALL;
+    if (all && (all[k] === "index" || all[dec] === "index")) return true;
+    return null;
+};
+
+  // 先登记清单里的全部路径（含音频），供 exists() 判断
+  window.__CNE_registerAll = function () {
+    var list = window.__CNE_ASSETS || [];
+    for (var i = 0; i < list.length; i++) {
+      var id = list[i] && list[i].id;
+      if (!id) continue;
+      window.__CNE_ALL[decodeURIComponent(id)] = list[i].t || "blob";
+    }
   };
 
   window.__CNE_FS_prepareAll = function (onProgress) {
@@ -43,6 +63,8 @@ GATE = """<script>
       var id = list[i] && list[i].id;
       if (!id) continue;
       var p = decodeURIComponent(id);
+      // 音频/视频只登记路径（见 __CNE_registerAll），不建 blob
+      if ((list[i].t || "blob") === "index") continue;
       if (!seen[p]) { seen[p] = 1; paths.push(p); }
     }
     var total = paths.length, done = 0, idx = 0, failed = 0;
@@ -90,6 +112,7 @@ GATE = """<script>
       if (gate && gate.parentNode) gate.parentNode.removeChild(gate);
       if (window.__cneEmbed) window.__cneEmbed();
     }
+    if (window.__CNE_registerAll) window.__CNE_registerAll();
     if (!gate || !window.__CNE_FS_prepareAll) { finish(); return; }
     var label = gate.querySelector('div');
     if (label) label.textContent = '正在载入资源 0 / 0';
@@ -125,15 +148,26 @@ if 'asset-ids.js' not in html:
 # browsers only allow audio after a gesture; the engine starts from the first tap
 # the wrapper stays inside the original script tag, and the gate markup is added
 # at the end of the body so no script tag is ever nested inside another one
-if 'cne-gate' not in html:
+# 每次都重新注入：先删掉旧的 gate 脚本/门元素，再插新的。
+# 否则改了 GATE 的内容（比如新增 __CNE_ALL 登记）也不会生效。
+if 'cne-gate' in html:
+    # 删旧门元素
+    html = re.sub(r'<div id="cne-gate"[^>]*>.*?</div>', '', html, flags=re.S)
+    # 删旧 gate 脚本块
+    html = re.sub(r'<script>\s*\(function \(\) \{\s*if \(window\.__cneGateInstalled\).*?</script>', '', html, flags=re.S)
+    # 还原 __cneEmbed 包装，稍后重做
+    html = re.sub(r'window\.__cneEmbed = function \(\) \{ lime\.embed\(([^;]*?)\); \};',
+                  lambda m: 'lime.embed(' + m.group(1) + ');', html, count=1)
+
+if 'window.__cneEmbed' not in html:
     html = re.sub(r'lime\.embed\s*\(([^;]*?)\);',
                   lambda m: 'window.__cneEmbed = function () { lime.embed(' + m.group(1) + '); };',
                   html, count=1)
 
-    if '</body>' in html:
-        html = html.replace('</body>', GATE + NEWLINE + '</body>', 1)
-    else:
-        html = html + NEWLINE + GATE
+if '</body>' in html:
+    html = html.replace('</body>', GATE + NEWLINE + '</body>', 1)
+else:
+    html = html + NEWLINE + GATE
 
 # 注入运行时诊断面板：必须在游戏脚本之前，才能抓到引擎的全部 console 输出。
 DIAG_SRC = '.github/scripts/diag-overlay.js'
