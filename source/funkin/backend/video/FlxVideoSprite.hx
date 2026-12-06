@@ -234,12 +234,14 @@ class FlxVideoSprite extends FlxSprite
 		#end
 	}
 
-	public function get bitmap():Dynamic
+	public var bitmap(get, never):Dynamic;
+
+	function get_bitmap():Dynamic
 	{
 		return videoElement;
 	}
 
-	public inline function set volume(v:Float)
+	inline function set_volume(v:Float):Float
 	{
 		_volume = v;
 		#if html5
@@ -247,14 +249,19 @@ class FlxVideoSprite extends FlxSprite
 			videoElement.volume = v;
 		}
 		#end
+		return v;
 	}
 
-	public inline function get volume():Float
+	public var volume(get, set):Float;
+
+	inline function get_volume():Float
 	{
 		return _volume;
 	}
 
-	public var onFormatSetup(get, never):Dynamic->Void
+	public var onFormatSetup(get, set):Dynamic->Void;
+
+	function get_onFormatSetup():Dynamic->Void
 	{
 		#if html5
 		return _onFormatSetup;
@@ -269,7 +276,9 @@ class FlxVideoSprite extends FlxSprite
 		return handler;
 	}
 
-	public var onEndReached(get, never):Dynamic->Void
+	public var onEndReached(get, set):Dynamic->Void;
+
+	function get_onEndReached():Dynamic->Void
 	{
 		#if html5
 		return _onEndReached;
@@ -284,7 +293,9 @@ class FlxVideoSprite extends FlxSprite
 		return handler;
 	}
 
-	public var onError(get, never):Dynamic->Void
+	public var onError(get, set):Dynamic->Void;
+
+	function get_onError():Dynamic->Void
 	{
 		#if html5
 		return _onError;
