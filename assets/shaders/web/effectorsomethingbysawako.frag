@@ -3,8 +3,8 @@ precision highp float;
 
 uniform float intensity;
 uniform float iTime;
-uniform sampler2D uTexture;
-in vec2 vTexCoord;
+uniform sampler2D openfl_Texture;
+in vec2 openfl_TextureCoordv;
 
 float rand(vec2 co)
 {
@@ -15,7 +15,7 @@ out vec4 fragColor;
 
 void main()
 {
-    vec2 uv = vTexCoord;
+    vec2 uv = openfl_TextureCoordv;
 
     vec2 offset = vec2(0.0);
 
@@ -38,9 +38,9 @@ void main()
     vec2 gUV = uv + offset * 0.5;
     vec2 bUV = uv - offset * 0.8;
 
-    float r = texture(uTexture, rUV).r;
-    float g = texture(uTexture, gUV).g;
-    float b = texture(uTexture, bUV).b;
+    float r = texture(openfl_Texture, rUV).r;
+    float g = texture(openfl_Texture, gUV).g;
+    float b = texture(openfl_Texture, bUV).b;
 
     vec4 col = vec4(r, g, b, 1.0);
 

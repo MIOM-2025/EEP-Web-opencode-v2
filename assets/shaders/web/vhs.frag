@@ -31,9 +31,9 @@ uniform int uFrame;
 uniform float uInterlace;
 uniform float uCurvature;
 uniform vec2 uTextureSize;
-uniform sampler2D uTexture;
+uniform sampler2D openfl_Texture;
 
-in vec2 vTexCoord;
+in vec2 openfl_TextureCoordv;
 
 #if defined(COMPOSITE) || defined(SVIDEO)
 mat3 mix_mat = mat3(
@@ -88,7 +88,7 @@ vec4 pass1(vec2 uv, float basePhase)
 {
 	vec2 fragCoord = uv * uTextureSize;
 
-	vec4 cola = texture(uTexture, uv);
+	vec4 cola = texture(openfl_Texture, uv);
 	vec3 yiq = rgb2yiq(cola.rgb);
 
 	float mod_phase = basePhase + fragCoord.x * CHROMA_MOD_FREQ;
@@ -108,7 +108,7 @@ out vec4 fragColor;
 
 void main()
 {
-	vec2 uv = applyCurvature(vTexCoord);
+	vec2 uv = applyCurvature(openfl_TextureCoordv);
 
 	if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0)
 	{
@@ -146,5 +146,5 @@ void main()
 	float lineVariation = 0.5 + 0.5 * sin(fragCoord.y * 0.37 + float(uFrame) * 0.05);
 	finalColor += (lineVariation - 0.5) * vec3(0.012, -0.006, 0.010);
 
-	fragColor = vec4(finalColor, texture(uTexture, vTexCoord).a);
+	fragColor = vec4(finalColor, texture(openfl_Texture, openfl_TextureCoordv).a);
 }

@@ -4,8 +4,8 @@ precision highp float;
 // SHADER BY LUNAR
 
 uniform float sat;
-uniform sampler2D uTexture;
-in vec2 vTexCoord;
+uniform sampler2D openfl_Texture;
+in vec2 openfl_TextureCoordv;
 
 mat4 saturationMatrix( float saturation )
 {
@@ -32,5 +32,5 @@ out vec4 fragColor;
 
 void main(void)
 { 
-    fragColor = saturationMatrix(sat) * texture(uTexture, vTexCoord);
+    fragColor = saturationMatrix(sat) * texture(openfl_Texture, openfl_TextureCoordv);
 }

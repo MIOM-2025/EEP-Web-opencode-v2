@@ -1,20 +1,23 @@
+// 与 openfl/flixel 的着色器变量约定保持一致。
+// openfl 注入的顶点属性/矩阵/uniform 只认 openfl_ 前缀这些名字；
+// 原来写的 aPosition / uProjection / vTexCoord 完全对不上绑定，
+// 结果用这套着色器的相机渲染不出任何东西（画面全空）。
 #version 300 es
 precision highp float;
 
-uniform mat4 uProjection;
-uniform mat4 uView;
-uniform vec2 uTextureSize;
+in vec4 openfl_Position;
+in vec2 openfl_TextureCoord;
+in float openfl_Alpha;
 
-in vec2 aPosition;
-in vec2 aTexCoord;
-in vec4 aColor;
+uniform mat4 openfl_Matrix;
+uniform vec2 openfl_TextureSize;
 
-out vec2 vTexCoord;
-out vec4 vColor;
+out vec2 openfl_TextureCoordv;
+out float openfl_Alphav;
 
 void main()
 {
-    vTexCoord = aTexCoord;
-    vColor = aColor;
-    gl_Position = uProjection * uView * vec4(aPosition, 0.0, 1.0);
+    openfl_TextureCoordv = openfl_TextureCoord;
+    openfl_Alphav = openfl_Alpha;
+    gl_Position = openfl_Matrix * openfl_Position;
 }
