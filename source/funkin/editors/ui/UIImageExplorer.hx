@@ -162,11 +162,11 @@ class UIImageExplorer extends UIFileExplorer {
 						break;
 					}
 				}
-#end
 			}
 
 			if(spritemapImages.length == 0)
 				isAtlas = false;
+#end
 		}
 
 		// GATHER ANIMATIONS/DATA FILES!!!
