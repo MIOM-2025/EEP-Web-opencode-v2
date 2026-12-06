@@ -7,6 +7,12 @@
 		package="com.elmoreendingpain.web"
 		version="3.0.0" company="MIOM" />
 
+	<!-- 用项目自带的 openfl 版 ApplicationMain 模板覆盖 lime 的：
+	     lime 的模板会 new ::APP_MAIN::() 并把游戏主类当 lime.app.Application 用
+	     （报 Main has no field meta/createWindow/preloader）；openfl 的模板则正确地
+	     new openfl.display.Application()。 -->
+	<template path="templates" />
+
 	<define name="DUSTIN_CUSTOM_BUILD"/>
 	<define name="WEB_BUILD"/>
 
