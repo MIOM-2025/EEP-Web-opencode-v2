@@ -162,7 +162,7 @@
   }
 
   // ---------- 7. 面板 UI ----------
-  var panel = null, logBox = null, tabs = {};
+  var panel = null, logBox = null, logBar = null, tabs = {};   // logBar 要提到外层：syncTabs 会用到
 
   function el(tag, css, txt) {
     var e = document.createElement(tag);
@@ -198,7 +198,7 @@
 
     var statsBox = el('pre', 'white-space:pre-wrap;word-break:break-all;margin:0;color:#cfd6e6');
     var logWrap = el('div', 'display:none');
-    var logBar = el('div', 'display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px');
+    logBar = el('div', 'display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px');
     ['all', 'error', 'warn', 'log'].forEach(function (lv) {
       var b = el('button', btnCss(lv === 'all'), lv.toUpperCase());
       b.onclick = function () { logFilter = lv; syncTabs(); renderLogs(); };
@@ -284,10 +284,9 @@
 
   // 同步"日志筛选"按钮的高亮状态（原来漏了定义，点按钮会抛 ReferenceError）
   function syncTabs() {
-    var bar = logBar;
-    if (!bar) return;
-    for (var i = 0; i < bar.children.length; i++) {
-      var b = bar.children[i];
+    if (!logBar) return;
+    for (var i = 0; i < logBar.children.length; i++) {
+      var b = logBar.children[i];
       if (!b.dataset || !b.dataset.lv) continue;
       b.style.cssText = btnCss(b.dataset.lv === logFilter);
     }

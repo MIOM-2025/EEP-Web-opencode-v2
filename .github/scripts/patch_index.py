@@ -171,8 +171,23 @@ if 'cne-gate' in html:
                   lambda m: 'lime.embed(' + m.group(1) + ');', html, count=1)
 
 if 'window.__cneEmbed' not in html:
+    # 包成"等 lime 就绪再启动"：eep-web.js 是大文件(约 4MB)，预热完成时它未必已经
+    # 执行完，直接调 lime.embed 会抛 'lime is not defined'，引擎就永远起不来。
     html = re.sub(r'lime\.embed\s*\(([^;]*?)\);',
-                  lambda m: 'window.__cneEmbed = function () { lime.embed(' + m.group(1) + '); };',
+                  lambda m: ('window.__cneEmbed = function () {' + NL +
+                             '    var args = [' + m.group(1) + '];' + NL +
+                             '    function go() {' + NL +
+                             '      if (window.lime && typeof window.lime.embed === "function") {' + NL +
+                             '        try { window.lime.embed.apply(window.lime, args); return true; } catch (e) { console.warn("[cne] lime.embed 失败: " + e); return true; }' + NL +
+                             '      }' + NL +
+                             '      return false;' + NL +
+                             '    }' + NL +
+                             '    if (go()) return;' + NL +
+                             '    var n = 0;' + NL +
+                             '    var t = setInterval(function () {' + NL +
+                             '      if (go() || ++n > 600) { clearInterval(t); if (n > 600) console.error("[cne] 等待 lime 超时，引擎未启动"); }' + NL +
+                             '    }, 100);' + NL +
+                             '  };'),
                   html, count=1)
 
 if '</body>' in html:
