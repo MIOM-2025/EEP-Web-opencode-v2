@@ -134,6 +134,10 @@ jobs:
         run: |
           find export -maxdepth 4 -type d 2>/dev/null | head -20
           du -sh export/release/html5/bin 2>/dev/null || true
+          echo "=== haxelib list（确认 openfl 被识别）==="
+          haxelib list 2>&1 | head -20
+          echo "=== 生成的 ApplicationMain.hx 头部 ==="
+          head -45 export/release/html5/haxe/ApplicationMain.hx 2>/dev/null || echo "(没有该文件)"
 
       - name: Publish CI log
         if: always()
