@@ -143,8 +143,14 @@ jobs:
             echo "=== export/release/html5/bin 顶层 ==="
             ls -la export/release/html5/bin/ 2>/dev/null | head -30
             echo
-            echo "=== 找 eep-web.js ==="
-            find export -maxdepth 4 -name 'eep-web.js' -exec ls -la {} \; 2>/dev/null
+            echo "=== lib/ 目录内容（openfl 模板把游戏 JS 放这里）==="
+            ls -la export/release/html5/bin/lib/ 2>/dev/null | head -20
+            echo
+            echo "=== 找所有 .js ==="
+            find export/release/html5/bin -maxdepth 2 -name '*.js' -exec ls -la {} \; 2>/dev/null | head -10
+            echo
+            echo "=== index.html 引用了哪些 js ==="
+            grep -oE 'src="[^"]*\.js[^"]*"' export/release/html5/bin/index.html 2>/dev/null | head -8
             echo
             echo "=== export 目录结构 ==="
             find export -maxdepth 3 -type d 2>/dev/null | head -20
