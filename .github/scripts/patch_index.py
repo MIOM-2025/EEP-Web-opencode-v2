@@ -85,10 +85,21 @@ GATE = """<script>
         var p = paths[idx++], url = './' + p;
         if (window.__CNE_FS_MAP[p]) { done++; if (onProgress) onProgress(done, total, failed); return next(); }
         return loadOne(url).then(function (b) {
-          window.__CNE_FS_MAP[p] = URL.createObjectURL(b);
-          // text can be read once now and handed out synchronously later
+          var blobUrl = URL.createObjectURL(b);
+          window.__CNE_FS_MAP[p] = blobUrl;
+          // 文本：现在读出来，之后同步交付
           if (/\.(txt|json|xml|hx)$/i.test(p)) {
             return b.text().then(function (t) { window.__CNE_FS_TEXT[p] = t; });
+          }
+          // 图片：必须【真的解码完成】再放起来。
+          // lime 的 Image.fromFile 在 HTML5 上是异步的，拿到未解码的图会得到空白贴图。
+          if (/\.(png|jpe?g|gif|webp|bmp)$/i.test(p)) {
+            return new Promise(function (res) {
+              var el = new Image();
+              el.onload = function () { window.__CNE_FS_IMAGES[p] = el; res(); };
+              el.onerror = function () { res(); };
+              el.src = blobUrl;
+            });
           }
         }).catch(function () {
           failed++;

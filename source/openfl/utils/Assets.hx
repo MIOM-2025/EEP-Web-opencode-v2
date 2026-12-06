@@ -119,6 +119,22 @@ class Assets
 		var image = LimeAssets.getImage(id, false);
 
 		#if (js && html5)
+		// 页面预热阶段会把【已解码完成】的 <img> 元素放在 __CNE_FS_IMAGES 里。
+		// 必须用它：因为 lime 的 Image.fromFile 在 HTML5 上是异步的（创建 <img>
+		// 后立即返回，此时像素还没解出来），拿它去 BitmapData.fromImage 会得到空白，
+		// 结果就是贴图全部画不出来（画面只剩光标）。
+		if (image == null)
+		{
+			var imgs:Dynamic = untyped js.Browser.window.__CNE_FS_IMAGES;
+			if (imgs != null)
+			{
+				var el:Dynamic = Reflect.field(imgs, id);
+				if (el != null) image = lime.graphics.Image.fromImageElement(cast el);
+			}
+		}
+		#end
+
+		#if (js && html5)
 		if (image == null)
 		{
 			// the library table does not know images first asked for later; the
