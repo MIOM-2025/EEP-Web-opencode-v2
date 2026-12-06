@@ -1,0 +1,389 @@
+[ BUILD INFO ]
+Haxe Version: 4.3.7
+Target Platform: Web (HTML5)
+Build Date: 2026-12-06 17:41:23
+
+[30;41m ERROR [0m source/funkin/backend/assets/ModsFolderLibrary.hx:10: characters 8-20
+
+ 10 | [2mimport [0m[1msys.FileStat[0m[2m;[0m
+    |        [31m^^^^^^^^^^^^[0m
+    | You cannot access the sys package while targeting js (for sys.FileStat)
+
+    [30;41m -> [0m source/funkin/backend/system/MainState.hx:15: characters 8-47
+
+      15 | [2mimport [0m[1mfunkin.backend.assets.ModsFolderLibrary[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m source/funkin/backend/assets/ModsFolder.hx:4: characters 8-39
+
+       4 | [2mimport [0m[1mfunkin.backend.system.MainState[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m source/funkin/backend/system/Flags.hx:4: characters 8-40
+
+       4 | [2mimport [0m[1mfunkin.backend.assets.ModsFolder[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /home/runner/work/EEP-Web-opencode-v2/EEP-Web-opencode-v2/source/funkin/import.hx:28: characters 8-35
+
+      28 | [2mimport [0m[1mfunkin.backend.system.Flags[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m source/openfl/utils/Assets.hx:6: characters 8-49
+
+       6 | [2mimport [0m[1mfunkin.backend.system.OptimizedBitmapData[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/openfl/9,5,2/src/openfl/text/Font.hx:4: characters 8-27
+
+       4 | [2mimport [0m[1mopenfl.utils.Assets[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/openfl/9,5,2/src/openfl/display/_internal/CairoTextField.hx:3: characters 8-24
+
+       3 | [2mimport [0m[1mopenfl.text.Font[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/openfl/9,5,2/src/openfl/display/CairoRenderer.hx:11: characters 8-47
+
+      11 | [2mimport [0m[1mopenfl.display._internal.CairoTextField[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/openfl/9,5,2/src/openfl/display/_internal/CairoGraphics.hx:7: characters 8-36
+
+       7 | [2mimport [0m[1mopenfl.display.CairoRenderer[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/openfl/9,5,2/src/openfl/display/_internal/Context3DGraphics.hx:4: characters 8-46
+
+       4 | [2mimport [0m[1mopenfl.display._internal.CairoGraphics[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m source/openfl/display/DisplayObjectRenderer.hx:4: characters 8-50
+
+       4 | [2mimport [0m[1mopenfl.display._internal.Context3DGraphics[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/openfl/9,5,2/src/openfl/events/RenderEvent.hx:4: characters 8-44
+
+       4 | [2mimport [0m[1mopenfl.display.DisplayObjectRenderer[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/openfl/9,5,2/src/openfl/display/DisplayObject.hx:13: characters 8-33
+
+      13 | [2mimport [0m[1mopenfl.events.RenderEvent[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/openfl/9,5,2/src/openfl/utils/_internal/TouchData.hx:3: characters 8-36
+
+       3 | [2mimport [0m[1mopenfl.display.DisplayObject[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/openfl/9,5,2/src/openfl/display/Stage.hx:7: characters 8-40
+
+       7 | [2mimport [0m[1mopenfl.utils._internal.TouchData[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/lime/git/src/lime/ui/Window.hx:15: characters 8-28
+
+      15 | [2mimport [0m[1mopenfl.display.Stage[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/lime/git/src/lime/graphics/RenderContext.hx:4: characters 8-22
+
+       4 | [2mimport [0m[1mlime.ui.Window[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/lime/git/src/lime/app/Application.hx:3: characters 8-35
+
+       3 | [2mimport [0m[1mlime.graphics.RenderContext[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m source/lime/system/System.hx:5: characters 8-28
+
+       5 | [2mimport [0m[1mlime.app.Application[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/lime/git/src/lime/app/Future.hx:3: characters 8-26
+
+       3 | [2mimport [0m[1mlime.system.System[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/lime/git/src/lime/utils/Bytes.hx:10: characters 8-23
+
+      10 | [2mimport [0m[1mlime.app.Future[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/lime/git/src/lime/utils/BytePointer.hx:5: characters 8-24
+
+       5 | [2mimport [0m[1mlime.utils.Bytes[0m[2m as LimeBytes;[0m
+         |        [31m^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/lime/git/src/lime/graphics/opengl/GL.hx:8: characters 8-30
+
+       8 | [2mimport [0m[1mlime.utils.BytePointer[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/lime/git/src/lime/graphics/opengl/GLProgram.hx:5: characters 8-31
+
+       5 | [2mimport [0m[1mlime.graphics.opengl.GL[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/lime/git/src/lime/_internal/backend/native/NativeCFFI.hx:6: characters 8-38
+
+       6 | [2mimport [0m[1mlime.graphics.opengl.GLProgram[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/lime/git/src/lime/graphics/Image.hx:7: characters 8-48
+
+       7 | [2mimport [0m[1mlime._internal.backend.native.NativeCFFI[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/lime/git/src/lime/_internal/graphics/ImageCanvasUtil.hx:5: characters 8-27
+
+       5 | [2mimport [0m[1mlime.graphics.Image[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/openfl/9,5,2/src/openfl/display3D/textures/TextureBase.hx:14: characters 8-47
+
+      14 | [2mimport [0m[1mlime._internal.graphics.ImageCanvasUtil[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/openfl/9,5,2/src/openfl/display/BitmapData.hx:8: characters 8-45
+
+       8 | [2mimport [0m[1mopenfl.display3D.textures.TextureBase[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/flixel/git/flixel/FlxCamera.hx:4: characters 8-33
+
+       4 | [2mimport [0m[1mopenfl.display.BitmapData[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /home/runner/work/EEP-Web-opencode-v2/EEP-Web-opencode-v2/source/mobile/import.hx:3: characters 8-24
+
+       3 | [2mimport [0m[1mflixel.FlxCamera[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /home/runner/work/EEP-Web-opencode-v2/EEP-Web-opencode-v2/source/funkin/import.hx:15: characters 8-47
+
+      15 | [2mimport [0m[1mmobile.funkin.backend.utils.StorageUtil[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+      13 | [2mimport [0m[1mfunkin.backend.scripting.EventManager[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+      12 | [2mimport [0m[1mfunkin.game.PlayState[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+      11 | [2mimport [0m[1mfunkin.options.Options[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+       9 | [2mimport [0m[1mfunkin.backend.utils.TranslationUtil[0m[2m as TU;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+       7 | [2mimport [0m[1mfunkin.backend.FunkinSprite[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+       6 | [2mimport [0m[1mfunkin.backend.MusicBeatGroup[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+       5 | [2mimport [0m[1mfunkin.backend.MusicBeatSubstate[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+       4 | [2mimport [0m[1mfunkin.backend.MusicBeatState[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+       3 | [2mimport [0m[1mfunkin.backend.assets.Paths[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+       2 | [2mimport [0m[1mfunkin.backend.system.Main[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m source/lime/utils/Log.hx:5: characters 8-34
+
+       5 | [2mimport [0m[1mfunkin.backend.system.Logs[0m[2m as FunkinLogs;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/openfl/9,5,2/src/openfl/utils/_internal/Log.hx:179: characters 15-29
+
+     179 | [2mtypedef Log = [0m[1mlime.utils.Log[0m[2m;[0m
+         |               [31m^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/openfl/9,5,2/src/openfl/Lib.hx:9: characters 8-34
+
+       9 | [2mimport [0m[1mopenfl.utils._internal.Log[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/flixel/git/flixel/FlxG.hx:3: characters 8-18
+
+       3 | [2mimport [0m[1mopenfl.Lib[0m[2m;[0m
+         |        [31m^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/flixel/git/flixel/math/FlxMath.hx:4: characters 8-19
+
+       4 | [2mimport [0m[1mflixel.FlxG[0m[2m;[0m
+         |        [31m^^^^^^^^^^^[0m
+         | referenced here
+
+    [30;41m -> [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/funkin-modchart/git/modchart/import.hx:2: characters 8-27
+
+       2 | [2mimport [0m[1mflixel.math.FlxMath[0m[2m;[0m
+         |        [31m^^^^^^^^^^^^^^^^^^^[0m
+         | referenced here
+=== 第 1 轮报错文件: source/funkin/backend/assets/ModsFolderLibrary.hx（临时移走继续找下一个）===
+[ BUILD INFO ]
+Haxe Version: 4.3.7
+Target Platform: Web (HTML5)
+Build Date: 2026-12-06 17:41:25
+
+[30;41m ERROR [0m source/funkin/backend/system/MainState.hx:15: characters 8-47
+
+ 15 | [2mimport [0m[1mfunkin.backend.assets.ModsFolderLibrary[0m[2m;[0m
+    |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+    | Type not found : funkin.backend.assets.ModsFolderLibrary
+=== 第 2 轮报错文件: source/funkin/backend/system/MainState.hx（临时移走继续找下一个）===
+[ BUILD INFO ]
+Haxe Version: 4.3.7
+Target Platform: Web (HTML5)
+Build Date: 2026-12-06 17:41:26
+
+[30;41m ERROR [0m source/funkin/backend/assets/ModsFolder.hx:4: characters 8-39
+
+ 4 | [2mimport [0m[1mfunkin.backend.system.MainState[0m[2m;[0m
+   |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+   | Type not found : funkin.backend.system.MainState
+=== 第 3 轮报错文件: source/funkin/backend/assets/ModsFolder.hx（临时移走继续找下一个）===
+[ BUILD INFO ]
+Haxe Version: 4.3.7
+Target Platform: Web (HTML5)
+Build Date: 2026-12-06 17:41:27
+
+[30;41m ERROR [0m source/funkin/backend/system/Flags.hx:4: characters 8-40
+
+ 4 | [2mimport [0m[1mfunkin.backend.assets.ModsFolder[0m[2m;[0m
+   |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+   | Type not found : funkin.backend.assets.ModsFolder
+=== 第 4 轮报错文件: source/funkin/backend/system/Flags.hx（临时移走继续找下一个）===
+[ BUILD INFO ]
+Haxe Version: 4.3.7
+Target Platform: Web (HTML5)
+Build Date: 2026-12-06 17:41:29
+
+[30;41m ERROR [0m /home/runner/work/EEP-Web-opencode-v2/EEP-Web-opencode-v2/source/funkin/import.hx:28: characters 8-35
+
+ 28 | [2mimport [0m[1mfunkin.backend.system.Flags[0m[2m;[0m
+    |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+    | Type not found : funkin.backend.system.Flags
+=== 第 5 轮报错文件: source/funkin/import.hx（临时移走继续找下一个）===
+[ BUILD INFO ]
+Haxe Version: 4.3.7
+Target Platform: Web (HTML5)
+Build Date: 2026-12-06 17:41:30
+
+[30;41m ERROR [0m source/funkin/backend/system/Main.hx:11: characters 8-40
+
+ 11 | [2mimport [0m[1mfunkin.backend.assets.ModsFolder[0m[2m;[0m
+    |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+    | Type not found : funkin.backend.assets.ModsFolder
+=== 第 6 轮报错文件: source/funkin/backend/system/Main.hx（临时移走继续找下一个）===
+[ BUILD INFO ]
+Haxe Version: 4.3.7
+Target Platform: Web (HTML5)
+Build Date: 2026-12-06 17:41:31
+
+[30;41m ERROR [0m source/openfl/utils/Assets.hx:4: characters 8-34
+
+ 4 | [2mimport [0m[1mfunkin.backend.system.Main[0m[2m;[0m
+   |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+   | Type not found : funkin.backend.system.Main
+=== 第 7 轮报错文件: source/openfl/utils/Assets.hx（临时移走继续找下一个）===
+[ BUILD INFO ]
+Haxe Version: 4.3.7
+Target Platform: Web (HTML5)
+Build Date: 2026-12-06 17:41:32
+
+[30;41m ERROR [0m source/funkin/backend/assets/Paths.hx:6: characters 8-40
+
+ 6 | [2mimport [0m[1mfunkin.backend.assets.ModsFolder[0m[2m;[0m
+   |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+   | Type not found : funkin.backend.assets.ModsFolder
+=== 第 8 轮报错文件: source/funkin/backend/assets/Paths.hx（临时移走继续找下一个）===
+[ BUILD INFO ]
+Haxe Version: 4.3.7
+Target Platform: Web (HTML5)
+Build Date: 2026-12-06 17:41:33
+
+[30;41m ERROR [0m source/funkin/backend/chart/EventsData.hx:3: characters 8-35
+
+ 3 | [2mimport [0m[1mfunkin.backend.assets.Paths[0m[2m;[0m
+   |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+   | Type not found : funkin.backend.assets.Paths
+=== 第 9 轮报错文件: source/funkin/backend/chart/EventsData.hx（临时移走继续找下一个）===
+[ BUILD INFO ]
+Haxe Version: 4.3.7
+Target Platform: Web (HTML5)
+Build Date: 2026-12-06 17:41:35
+
+[30;41m ERROR [0m source/funkin/game/PlayState.hx:18: characters 8-39
+
+ 18 | [2mimport [0m[1mfunkin.backend.chart.EventsData[0m[2m;[0m
+    |        [31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+    | Type not found : funkin.backend.chart.EventsData
+=== 第 10 轮报错文件: source/funkin/game/PlayState.hx（临时移走继续找下一个）===
+[ BUILD INFO ]
+Haxe Version: 4.3.7
+Target Platform: Web (HTML5)
+Build Date: 2026-12-06 17:41:36
+
+[30;41m ERROR [0m /opt/hostedtoolcache/haxe/4.3.7/x64/lib/funkin-modchart/git/modchart/backend/standalone/adapters/codename/Codename.hx:7: characters 8-29
+
+ 7 | [2mimport [0m[1mfunkin.game.PlayState[0m[2m;[0m
+   |        [31m^^^^^^^^^^^^^^^^^^^^^[0m
+   | Type not found : funkin.game.PlayState
+=== 第 11 轮：没有更多 source 错误 ===

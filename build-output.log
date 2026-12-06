@@ -1,0 +1,34 @@
+=== export/release/html5/bin 顶层 ===
+total 120
+drwxr-xr-x  9 runner runner  4096 Dec  6 17:41 .
+drwxr-xr-x  5 runner runner  4096 Dec  6 17:41 ..
+-rw-r--r--  1 runner runner 42550 Dec  6 17:41 asset-ids.js
+drwxr-xr-x 10 runner runner  4096 Dec  6 17:41 assets
+-rw-r--r--  1 runner runner  2675 Dec  6 17:41 favicon.png
+drwxr-xr-x  5 runner runner  4096 Dec  6 17:41 flixel
+drwxr-xr-x  3 runner runner  4096 Dec  6 17:41 flxanimate
+-rw-r--r--  1 runner runner 34055 Dec  6 17:41 index.html
+drwxr-xr-x  2 runner runner  4096 Dec  6 17:41 lib
+drwxr-xr-x  2 runner runner  4096 Dec  6 17:41 manifest
+drwxr-xr-x  2 runner runner  4096 Dec  6 17:41 modchart
+drwxr-xr-x  3 runner runner  4096 Dec  6 17:41 mods
+
+=== lib/ 目录内容（openfl 模板把游戏 JS 放这里）===
+total 8
+drwxr-xr-x 2 runner runner 4096 Dec  6 17:41 .
+drwxr-xr-x 9 runner runner 4096 Dec  6 17:41 ..
+
+=== 找所有 .js ===
+-rw-r--r-- 1 runner runner 42550 Dec  6 17:41 export/release/html5/bin/asset-ids.js
+
+=== index.html 引用了哪些 js ===
+src="./asset-ids.js?v=55c64b8"
+src="./eep-web.js?v=55c64b8"
+
+=== export 目录结构 ===
+export
+export/release
+export/release/html5
+export/release/html5/bin
+export/release/html5/obj
+export/release/html5/haxe
