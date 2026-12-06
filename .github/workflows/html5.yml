@@ -92,33 +92,7 @@ jobs:
           done
           # 恢复所有被移走的文件
           find source mods -name '*.hx.collecting' 2>/dev/null | while read f; do mv "$f" "${f%.collecting}"; done
-          echo "--- 真错误（排除'文件被临时移走导致'的连锁 Type not found）---"
-          grep -E '^ ?ERROR' all-errors.log | sed 's/\x1b\[[0-9;]*m//g' | sort -u > /tmp/e1.txt
-          # 连锁错误特征：紧跟着 Type not found，且该类型正是被移走的文件
-          python3 - <<'PY'
-import re
-t = open('all-errors.log', encoding='utf-8', errors='replace').read()
-t = re.sub(r'\x1b\[[0-9;]*m', '', t)
-blocks = re.split(r'(?=ERROR  )', t)
-real, chain = [], []
-moved = set(re.findall(r'第 \d+ 轮报错文件: (\S+)', t))
-moved_names = {m.split('/')[-1][:-3] for m in moved}
-for b in blocks:
-    if not b.startswith('ERROR'):
-        continue
-    head = b.split(chr(10))[0].strip()
-    m = re.search(r'report|Type not found : (\S+)', b)
-    tn = re.search(r'Type not found : (\S+)', b)
-    if tn and tn.group(1).split('.')[-1] in moved_names:
-        chain.append(head)
-    else:
-        real.append(head + '  ||  ' + (tn.group(1) if tn else (b.split(chr(10))[2].strip() if len(b.split(chr(10))) > 2 else '')))
-print('真错误 %d 条:' % len(real))
-for r in real: print('   ', r[:150])
-print()
-print('连锁错误 %d 条（忽略）' % len(chain))
-PY
-          echo "--- 完成 ---"
+          python3 .github/scripts/summarize_errors.py all-errors.log
 
       - name: Build HTML5
         if: always()
