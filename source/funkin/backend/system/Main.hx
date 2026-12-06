@@ -102,7 +102,7 @@ class Main extends Sprite
 			+ ' cameras=' + (FlxG.cameras != null && FlxG.cameras.list != null ? FlxG.cameras.list.length : -1)
 			+ ' game=' + (FlxG.game != null)
 			+ ' state=' + (FlxG.state != null ? Type.getClassName(Type.getClass(FlxG.state)) : 'null'));
-		FlxG.signals.postUpdate.add(function(_) {
+		FlxG.signals.postUpdate.add(function() {
 			if (__cneRenderLogged == null) { __cneRenderLogged = true;
 				trace('[CNE-RENDER-2] state=' + (FlxG.state != null ? Type.getClassName(Type.getClass(FlxG.state)) : 'null')
 					+ ' camView=' + (FlxG.camera != null ? (FlxG.camera.width + 'x' + FlxG.camera.height + ' @' + FlxG.camera.x + ',' + FlxG.camera.y) : 'null')
