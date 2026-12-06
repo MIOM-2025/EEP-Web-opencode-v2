@@ -2,7 +2,9 @@ package funkin.backend.utils;
 
 import flixel.sound.FlxSound;
 import lime.media.AudioBuffer;
+#if !html5
 import lime.utils.ArrayBufferView.ArrayBufferIO;
+#end
 import lime.utils.ArrayBuffer;
 
 #if (lime_cffi && lime_vorbis)
@@ -32,6 +34,22 @@ final class AudioAnalyzer {
 	 * @return Byte from the audio buffer with specified position.
 	 */
 	public static function getByte(buffer:ArrayBuffer, position:Int, wordSize:Int):Int {
+		#if html5
+		// web 上没有 lime 的 ArrayBufferIO。lime 的 ArrayBuffer 也没有 get()，
+		// 统一从它的 data(ByteArray) 逐字节读。
+		final b:Dynamic = untyped buffer.data;
+		if (wordSize == 2) {
+			final v = b.get(position) | (b.get(position + 1) << 8);
+			return (v & 0x8000 != 0) ? v - 0x10000 : v;
+		} else if (wordSize == 3) {
+			final v = b.get(position) | (b.get(position + 1) << 8) | (b.get(position + 2) << 16);
+			return (v & 0x800000 != 0) ? v - 0x1000000 : v;
+		} else if (wordSize == 4) {
+			return Std.int(b.get(position)) | (Std.int(b.get(position + 1)) << 8) | (Std.int(b.get(position + 2)) << 16) | (Std.int(b.get(position + 3)) << 24);
+		} else {
+			return Std.int(b.get(position)) - 128;
+		}
+		#else
 		if (wordSize == 2) return inline ArrayBufferIO.getInt16(buffer, position);
 		else if (wordSize == 3) {
 			var b = inline ArrayBufferIO.getUint16(buffer, position) | (buffer.get(position + 2) << 16);
@@ -40,6 +58,7 @@ final class AudioAnalyzer {
 		}
 		else if (wordSize == 4) return inline ArrayBufferIO.getInt32(buffer, position);
 		else return inline ArrayBufferIO.getUint8(buffer, position) - 128;
+		#end
 	}
 
 	/**
@@ -98,8 +117,9 @@ final class AudioAnalyzer {
 	static var __freqImags:Array<Array<Float>> = [];
 	#if (target.threaded)
 	static var __mutex:Mutex = new Mutex();
-	static var __freqCalculating:Int = 0;
 	#end
+	// 使用处没有全都包在 target.threaded 里，所以这个计数器必须无条件存在
+	static var __freqCalculating:Int = 0;
 
 	/**
 	 * Gets frequencies from the samples.
@@ -451,7 +471,7 @@ final class AudioAnalyzer {
 	}
 
 	inline function __readData(startPos:Float, endPos:Float, callback:AudioAnalyzerCallback) {
-		var pos = Math.floor(startPos * __toBits), end = Math.min(Math.floor(endPos * __toBits), buffer.data.buffer.length), c = 0;
+		var pos = Math.floor(startPos * __toBits), end = Math.min(Math.floor(endPos * __toBits), (untyped buffer.data.buffer.length : Int)), c = 0;
 		pos -= pos % __sampleSize;
 		end -= end % __sampleSize;
 

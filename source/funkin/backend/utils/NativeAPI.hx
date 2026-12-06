@@ -176,7 +176,7 @@ class NativeAPI {
 		Windows.showMessageBox(caption, message, icon);
 		#elseif html5
 		// Web: use browser alert/confirm
-		window.alert(message + "\n\n[" + caption + "]");
+		js.Browser.window.alert(message + "\n\n[" + caption + "]");
 		#else
 		lime.app.Application.current.window.alert(message, caption);
 		#end
@@ -209,7 +209,7 @@ class NativeAPI {
 		if(foregroundColor != NONE) styles.push("color: " + consoleColorToCSS(foregroundColor));
 		if(backgroundColor != NONE) styles.push("background: " + consoleColorToCSS(backgroundColor));
 		if(styles.length > 0) {
-			console.log("%c ", styles.join("; "));
+			js.Browser.console.log("%c ", styles.join("; "));
 		}
 		#end
 	}

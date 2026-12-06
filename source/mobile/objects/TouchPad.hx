@@ -8,6 +8,9 @@ import flixel.group.FlxSpriteGroup;
 import flixel.util.FlxSignal.FlxTypedSignal;
 import openfl.display.BitmapData;
 import openfl.utils.Assets;
+#if sys
+import sys.FileSystem;
+#end
 
 /**
  * ...
@@ -160,10 +163,15 @@ class TouchPad extends MobileInputManager implements IMobileControls
 			#end
 				buttonLabelGraphicPath = defaultPath;
 
+			// 整个 if/else 一起条件化：拆开 #if 会让 web 下的 if 没有语句体。
+			#if sys
 			if (FileSystem.exists(buttonLabelGraphicPath))
 				frames = FlxGraphic.fromBitmapData(BitmapData.fromBytes(File.getBytes(buttonLabelGraphicPath)));
 			else
 				frames = FlxGraphic.fromBitmapData(Assets.getBitmapData(buttonLabelGraphicPath));
+			#else
+			frames = FlxGraphic.fromBitmapData(Assets.getBitmapData(buttonLabelGraphicPath));
+			#end
 
 			button.antialiasing = Options.antialiasing;
 			button.frames = FlxTileFrames.fromGraphic(frames, FlxPoint.get(Std.int(frames.width / 2), frames.height));

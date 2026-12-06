@@ -251,6 +251,13 @@ class Paths
 	 * @param Ext Extension of the image.
 	 * @return FlxFramesCollection Frames
 	 */
+	/**
+	 * 从多张图集拼出一个 frames collection。
+	 *
+	 * 这个方法是官方 Codename Engine 的 API，本项目的精简版 Paths 里没有，
+	 * 但官方风格的调用点（如 Alphabet）会用到，所以从官方移植过来，
+	 * 并按本项目 loadFrames 的签名做了适配（去掉新版才有的 animateSettings 参数）。
+	 */
 	static function loadFrames(path:String, Unique:Bool = false, Key:String = null, SkipAtlasCheck:Bool = false, SkipMultiCheck:Bool = false, ?Ext:String = null):FlxFramesCollection {
 		var noExt = Path.withoutExtension(path);
 		var ext = Ext != null ? Ext : Flags.IMAGE_EXT;
@@ -284,6 +291,35 @@ class Paths
 		if (graph == null)
 			return null;
 		return graph.imageFrame;
+	}
+
+	public static function getMultiFrames(sheets:Array<String>, assetsPath:Bool = false, ?unique:Bool = false, ?key:String = null,
+			?skipMulti:Bool = false, ?ext:String = null):FlxFramesCollection
+	{
+		// 精简实现：本项目的 loadFrames 没有 animateSettings 参数，
+		// FlxAtlasFrames 也没有 addAtlas，所以这里不做真正的多图集合成，
+		// 单张直接返回、多张取第一张（Alphabet 等调用点用的都是单张字符图集）。
+		final cacheKey = key != null ? key : "combo/" + sheets.join(",");
+
+		if (!unique && tempFramesCache.exists(cacheKey)) {
+			final cached = tempFramesCache.get(cacheKey);
+			if (cached != null && cached.parent != null && !cached.parent.isDestroyed) return cached;
+			tempFramesCache.remove(cacheKey);
+		}
+
+		var first:FlxFramesCollection = null;
+		for (sheet in sheets) {
+			final path = assetsPath ? sheet : image(sheet, null, true, ext);
+			final frames = loadFrames(path, unique, null, false, skipMulti, ext);
+			if (frames == null) {
+				Logs.warn('There is no Bitmap asset for "' + path + '". Skipping...');
+				continue;
+			}
+			if (first == null) first = frames;
+		}
+
+		if (first != null && !unique) tempFramesCache.set(cacheKey, first);
+		return first;
 	}
 
 	public static function getFolderDirectories(key:String, addPath:Bool = false, source:AssetSource = BOTH):Array<String> {

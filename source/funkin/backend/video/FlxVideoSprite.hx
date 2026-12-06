@@ -58,7 +58,7 @@ class FlxVideoSprite extends FlxSprite
 		
 		videoElement.addEventListener("loadedmetadata", onLoadedMetadata);
 		videoElement.addEventListener("ended", onEnded);
-		videoElement.addEventListener("error", onError);
+		videoElement.addEventListener("error", _handleError);
 		videoElement.addEventListener("canplay", onCanPlay);
 		videoElement.addEventListener("playing", onPlaying);
 		videoElement.addEventListener("pause", onPause);
@@ -94,7 +94,7 @@ class FlxVideoSprite extends FlxSprite
 		}
 	}
 
-	function onError(e):Void
+	function _handleError(e):Void
 	{
 		trace("Video error: " + e);
 		if (_onError != null) _onError(e);
@@ -189,7 +189,7 @@ class FlxVideoSprite extends FlxSprite
 			videoElement.pause();
 			videoElement.removeEventListener("loadedmetadata", onLoadedMetadata);
 			videoElement.removeEventListener("ended", onEnded);
-			videoElement.removeEventListener("error", onError);
+			videoElement.removeEventListener("error", _handleError);
 			videoElement.removeEventListener("canplay", onCanPlay);
 			videoElement.removeEventListener("playing", onPlaying);
 			videoElement.removeEventListener("pause", onPause);

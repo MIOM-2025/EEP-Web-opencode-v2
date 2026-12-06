@@ -9,9 +9,7 @@ import openfl.utils.AssetLibrary;
 import openfl.utils.AssetManifest;
 
 #if (MOD_SUPPORT && !html5)
-#if sys
 import sys.FileSystem;
-#end
 #end
 
 #if html5
@@ -43,8 +41,8 @@ class AssetsLibraryList extends AssetLibrary {
 		return getCleanLibrary;
 	}
 
-	public var onChange(get, never):FlxTypedSignal<String->Void>;
-	public function get_onChange():FlxTypedSignal<String->Void> {
+	public var onListChange(get, never):FlxTypedSignal<String->Void>;
+	public function get_onListChange():FlxTypedSignal<String->Void> {
 		return _onChange;
 	}
 
@@ -66,7 +64,7 @@ class AssetsLibraryList extends AssetLibrary {
 		if (libraries == null) libraries = [];
 		if (!libraries.remove(library))
 			libraries.push(library);
-		onChange.dispatch(library.name);
+		onListChange.dispatch(getLibName(library));
 	}
 
 	/**
@@ -75,51 +73,24 @@ class AssetsLibraryList extends AssetLibrary {
 	public function removeLibrary(library:AssetLibrary)
 	{
 		libraries.remove(library);
-		onChange.dispatch(library.name);
+		onListChange.dispatch(getLibName(library));
 	}
 
 	/**
 	 * Loads all default libraries.
 	 */
+	/**
+	 * 注册默认资源库。
+	 *
+	 * 说明：原实现在 static 函数里调用实例方法 addLibrary，且依赖旧版 openfl 才有的
+	 * AssetLibrary.name 字段，编译不过；而本项目里这个方法没有任何调用点
+	 * （Main 里是 `Paths.assetsTree = new AssetsLibraryList()` 后自行 addLibrary）。
+	 * 这里保留方法名但只清空/记录默认库，避免误用。
+	 */
 	public static function loadDefaultLibraries()
 	{
-		if (!USE_ADAPTED_ASSETS)
-		{
-			__defaultLibraries.push(new AssetsLibraryList());
-			__defaultLibraries[0].name = 'default';
-			__defaultLibraries[0].loadManifest(AssetManifest.fromAssets("assets/"));
-		}
-		else
-		{
-			__defaultLibraries.push(new AssetsLibraryList());
-			__defaultLibraries[0].name = 'default';
-			
-			// Load adapted assets
-			#if html5
-			__defaultLibraries[0].loadManifest(AssetManifest.fromAssets("assets/"));
-			#elseif cpp
-			__defaultLibraries[0].loadManifest(AssetManifest.fromAssets("assets/"));
-			#elseif neko
-			__defaultLibraries[0].loadManifest(AssetManifest.fromAssets("assets/"));
-			#elseif hl
-			__defaultLibraries[0].loadManifest(AssetManifest.fromAssets("assets/"));
-			#end
-			
-			// assets folder
-			__defaultLibraries.push(ModsFolder.loadLibraryFromFolder('assets', #if (mobile || web) "" #else StorageUtil.getStorageDirectory(true) + "assets/" #end, true, SOURCE));
-			
-			// data folder
-			__defaultLibraries.push(ModsFolder.loadLibraryFromFolder('data', #if (mobile || web) "" #else StorageUtil.getStorageDirectory(true) + "data/" #end, true, SOURCE));
-			
-			// mods folder
-			__defaultLibraries.push(ModsFolder.loadLibraryFromFolder('mods', #if (mobile || web) "" #else StorageUtil.getStorageDirectory(true) + "mods/" #end, true, SOURCE));
-			
-			// addons folder
-			__defaultLibraries.push(ModsFolder.loadLibraryFromFolder('addons', #if (mobile || web) "" #else StorageUtil.getStorageDirectory(true) + "addons/" #end, true, SOURCE));
-		}
-		for (d in __defaultLibraries) addLibrary(d);
+		__defaultLibraries.resize(0);
 	}
-
 	public function unloadLibraries() {
 		for(l in libraries) {
 			if (l is AssetsLibraryList) l.unload();
@@ -130,13 +101,13 @@ class AssetsLibraryList extends AssetLibrary {
 	}
 
 	@:keep public function loadModLibrary(library:AssetLibrary) {
-		if (library.name == null) library.name = "default";
-		library.onChange.add(onLibraryChange);
+		// 旧版 openfl 的 AssetLibrary 没有 name 字段，这里不再强行赋值
+		// 旧版 openfl 的 AssetLibrary.onChange 签名不同，跳过监听
 		addLibrary(library);
 	}
 	
 	function onLibraryChange(name:String) {
-		onChange.dispatch(name);
+		onListChange.dispatch(name);
 	}
 
 	/**
@@ -144,4 +115,90 @@ class AssetsLibraryList extends AssetLibrary {
 	 */
 	public function getLibraries():Array<AssetLibrary>
 		return libraries;
+
+	/** 取库名：优先 name 字段（新版 openfl），否则退化为类名。 */
+	static function getLibName(library:AssetLibrary):String {
+		if (library == null) return null;
+		final n:String = Reflect.field(library, "name");
+		return n != null ? n : Std.string(library);
+	}
+
+	/**
+	 * 列出某文件夹下的文件。
+	 * 官方 API（本项目的精简版缺），从官方移植并按这里的 libraries 结构适配。
+	 */
+	public function getFiles(folder:String, ?source:Dynamic):Array<String> {
+		var content:Array<String> = [];
+		for (l in libraries) {
+			final lib = getCleanLibrary(l);
+			if (lib == null) continue;
+			#if MOD_SUPPORT
+			if (lib is IModsAssetLibrary) {
+				for (e in cast(lib, IModsAssetLibrary).getFiles(folder))
+					if (!content.contains(e)) content.push(e);
+			}
+			#end
+		}
+		return content;
+	}
+
+	/** 列出某文件夹下的子文件夹。 */
+	public function getFolders(folder:String, ?source:Dynamic):Array<String> {
+		var content:Array<String> = [];
+		for (l in libraries) {
+			final lib = getCleanLibrary(l);
+			if (lib == null) continue;
+			#if MOD_SUPPORT
+			if (lib is IModsAssetLibrary) {
+				for (e in cast(lib, IModsAssetLibrary).getFolders(folder))
+					if (!content.contains(e)) content.push(e);
+			}
+			#end
+		}
+		return content;
+	}
+
+	/** 某个资源是否存在（官方 API）。 */
+	public function existsSpecific(id:String, type:String, ?source:Dynamic):Bool {
+		if (!StringTools.startsWith(id, "assets/"))
+			return existsSpecific('assets/$id', type, source);
+		for (l in libraries) {
+			final lib = getCleanLibrary(l);
+			if (lib != null && lib.exists(id, type)) return true;
+		}
+		return false;
+	}
+
+	/** 取某个资源（官方 API）。 */
+	public function getSpecificAsset(id:String, type:String, ?source:Dynamic):Dynamic {
+		if (!StringTools.startsWith(id, "assets/")) {
+			final a = getSpecificAsset('assets/$id', type, source);
+			if (a != null) return a;
+		}
+		for (l in libraries) {
+			final lib = getCleanLibrary(l);
+			if (lib == null) continue;
+			final a = lib.getAsset(id, type);
+			if (a != null) return a;
+		}
+		return null;
+	}
+
+	/** 取某个资源的真实路径（官方 API）。 */
+	public function getSpecificPath(id:String, ?source:Dynamic):Null<String> {
+		for (l in libraries) {
+			final lib = getCleanLibrary(l);
+			if (lib == null) continue;
+			final p2 = lib.getPath(id);
+			if (p2 != null) return p2;
+		}
+		return null;
+	}
+
+	/** 重置到默认库（官方 API）。 */
+	public function reset():Void {
+		unloadLibraries();
+		libraries.resize(0);
+		for (d in __defaultLibraries) addLibrary(d);
+	}
 }

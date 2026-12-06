@@ -1,5 +1,6 @@
 package funkin.backend.chart;
 
+import funkin.backend.assets.AssetSource;
 import funkin.backend.chart.ChartData;
 import flixel.util.FlxColor;
 import funkin.backend.chart.ChartData;
@@ -243,7 +244,7 @@ class Chart {
 		/**
 		 * Set defaults on strum lines
 		*/
-		for(strumLine in base.strumLines) {
+		for(strumLine in cast(base.strumLines, Array<Dynamic>)) {
 			if(strumLine.keyCount == null)
 				strumLine.keyCount = 4;
 		}

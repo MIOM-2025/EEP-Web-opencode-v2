@@ -1,5 +1,8 @@
 package funkin.editors.alphabet;
 
+// [web-exclude] 字母编辑器；web 下不提供。
+#if !web
+
 import haxe.io.Path;
 import haxe.xml.Access;
 import funkin.game.Character;
@@ -70,3 +73,4 @@ class AlphabetIconOption extends TextOption {
 		__text.x = 100;
 	}
 }
+#end

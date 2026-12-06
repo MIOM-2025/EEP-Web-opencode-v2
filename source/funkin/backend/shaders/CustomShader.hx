@@ -60,22 +60,8 @@ class CustomShader extends FunkinShader {
 	 * WebGL 专用构造函数，显式指定 shader 路径
 	 */
 	#if html5
-	public function newWeb(name:String, fragPath:String, vertPath:String, glslVersion:String = null) {
-		if (glslVersion == null) glslVersion = "300 es";
-		
-		var fragCode = Assets.exists(fragPath) ? Assets.getText(fragPath) : null;
-		var vertCode = Assets.exists(vertPath) ? Assets.getText(vertPath) : null;
-
-		fileName = name;
-		fragFileName = fragPath;
-		vertFileName = vertPath;
-
-		path = fragPath + vertPath;
-
-		if (fragCode == null && vertCode == null)
-			Logs.error('Web Shader "$name" couldn\'t be found.');
-
-		super(fragCode, vertCode, glslVersion);
+	public static function createWeb(name:String, fragPath:String, vertPath:String, glslVersion:String = null):CustomShader {
+		return new CustomShader(name, vertPath, fragPath, glslVersion);
 	}
 	#end
 }
