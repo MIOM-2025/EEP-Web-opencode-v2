@@ -22,7 +22,7 @@ class StorageUtil
 	{
 		if (_dbReady) return;
 		
-		_initPromise = new js.html.Promise(function(resolve, reject) {
+		_initPromise = new js.lib.Promise(function(resolve, reject) {
 			var request = Browser.window.indexedDB.open("EEP_Storage", 1);
 			
 			request.onupgradeneeded = function(event) {
@@ -69,10 +69,10 @@ class StorageUtil
 	 */
 	public static function readFileAsync(path:String):Dynamic
 	{
-		if (!path.startsWith("idb://")) return js.html.Promise.reject("Invalid path");
+		if (!path.startsWith("idb://")) return js.lib.Promise.reject("Invalid path");
 		
 		var key = path.substr(6);
-		return new js.html.Promise(function(resolve, reject) {
+		return new js.lib.Promise(function(resolve, reject) {
 			ensureDB().then(function(_) {
 				var transaction = _db.transaction(["files"], "readonly");
 				var store = transaction.objectStore("files");
@@ -98,10 +98,10 @@ class StorageUtil
 	 */
 	public static function writeFileAsync(path:String, content:Dynamic):Dynamic
 	{
-		if (!path.startsWith("idb://")) return js.html.Promise.reject("Invalid path");
+		if (!path.startsWith("idb://")) return js.lib.Promise.reject("Invalid path");
 		
 		var key = path.substr(6);
-		return new js.html.Promise(function(resolve, reject) {
+		return new js.lib.Promise(function(resolve, reject) {
 			ensureDB().then(function(_) {
 				var transaction = _db.transaction(["files"], "readwrite");
 				var store = transaction.objectStore("files");
@@ -123,10 +123,10 @@ class StorageUtil
 	 */
 	public static function deleteFileAsync(path:String):Dynamic
 	{
-		if (!path.startsWith("idb://")) return js.html.Promise.reject("Invalid path");
+		if (!path.startsWith("idb://")) return js.lib.Promise.reject("Invalid path");
 		
 		var key = path.substr(6);
-		return new js.html.Promise(function(resolve, reject) {
+		return new js.lib.Promise(function(resolve, reject) {
 			ensureDB().then(function(_) {
 				var transaction = _db.transaction(["files"], "readwrite");
 				var store = transaction.objectStore("files");
@@ -148,12 +148,12 @@ class StorageUtil
 	 */
 	public static function listDirectoryAsync(path:String):Dynamic
 	{
-		if (!path.startsWith("idb://")) return js.html.Promise.reject("Invalid path");
+		if (!path.startsWith("idb://")) return js.lib.Promise.reject("Invalid path");
 		
 		var prefix = path.substr(6);
 		if (prefix != "" && !prefix.endsWith("/")) prefix += "/";
 		
-		return new js.html.Promise(function(resolve, reject) {
+		return new js.lib.Promise(function(resolve, reject) {
 			ensureDB().then(function(_) {
 				var transaction = _db.transaction(["files"], "readonly");
 				var store = transaction.objectStore("files");
@@ -179,14 +179,14 @@ class StorageUtil
 	static function ensureDB():Dynamic
 	{
 		if (_dbReady && _db != null) {
-			return js.html.Promise.resolve(null);
+			return js.lib.Promise.resolve(null);
 		}
 		
 		if (_initPromise != null) {
 			return _initPromise;
 		}
 		
-		return js.html.Promise.reject("IndexedDB not initialized");
+		return js.lib.Promise.reject("IndexedDB not initialized");
 	}
 	
 	// 同步版本（返回 null，实际应使用异步版本）

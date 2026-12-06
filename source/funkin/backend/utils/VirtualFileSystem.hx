@@ -1,11 +1,11 @@
 package funkin.backend.utils;
 
 #if html5
-import js.html.window;
-import js.html.IDBDatabase;
-import js.html.IDBObjectStore;
-import js.html.IDBTransaction;
-import js.html.Promise;
+import js.html.Window;
+import js.html.idb.Database;
+import js.html.idb.ObjectStore;
+import js.html.idb.Transaction;
+import js.lib.Promise;
 #end
 
 /**
@@ -17,7 +17,7 @@ import js.html.Promise;
 class VirtualFileSystem
 {
 	#if html5
-	private static var _db:IDBDatabase = null;
+	private static var _db:Database = null;
 	private static var _ready:Bool = false;
 	private static var _initPromise:Promise<Dynamic> = null;
 	

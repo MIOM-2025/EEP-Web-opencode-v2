@@ -11,9 +11,6 @@ import openfl.media.Sound;
 import openfl.media.SoundChannel;
 import openfl.media.SoundTransform;
 #if html5
-import js.html.HTMLVideoElement;
-import js.html.HTMLCanvasElement;
-import js.html.CanvasRenderingContext2D;
 import js.Browser;
 #end
 
