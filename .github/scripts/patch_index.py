@@ -135,6 +135,28 @@ if 'cne-gate' not in html:
     else:
         html = html + NEWLINE + GATE
 
+# 注入运行时诊断面板：必须在游戏脚本之前，才能抓到引擎的全部 console 输出。
+DIAG_SRC = '.github/scripts/diag-overlay.js'
+if os.path.exists(DIAG_SRC):
+    diag = open(DIAG_SRC, encoding='utf-8').read()
+    if '__cneDiag' not in html:
+        tag = '<script type="text/javascript">' + NEWLINE + diag + NEWLINE + '</script>'
+        # 插到第一个 <script>（游戏入口）之前
+        m0 = re.search(r'<script[^>]*src=', html)
+        if m0:
+            html = html[:m0.start()] + tag + NEWLINE + html[m0.start():]
+            print('  [ok] 已注入运行时诊断面板（游戏脚本之前）')
+        elif '</head>' in html:
+            html = html.replace('</head>', tag + NEWLINE + '</head>', 1)
+            print('  [ok] 已注入运行时诊断面板（head 末尾）')
+        else:
+            html = tag + NEWLINE + html
+            print('  [ok] 已注入运行时诊断面板（文件开头）')
+    else:
+        print('  [skip] 诊断面板已存在')
+else:
+    print('  [warn] 找不到 %s，跳过诊断面板注入' % DIAG_SRC)
+
 rev = os.environ.get('GITHUB_SHA', '')[:7]
 if rev:
     html = re.sub(r'(src="[^"]*\.js)(\?[^"]*)?(")',
