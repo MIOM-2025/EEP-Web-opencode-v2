@@ -326,8 +326,12 @@ class Flags {
 			var l = lib;
 			if (l is openfl.utils.AssetLibrary) {
 				@:privateAccess
-				l = cast(l, openfl.utils.AssetLibrary).__proxy;
+				// __proxy 在 web 上可能是 null（自定义库不走代理），这时保留原对象，
+				// 否则下面 l.exists(...) 会抛 "Cannot read properties of null"。
+				var __p = cast(l, openfl.utils.AssetLibrary).__proxy;
+				if (__p != null) l = __p;
 			}
+			if (l == null) continue;
 			if(lib is funkin.backend.assets.TranslatedAssetLibrary) {
 				// skip translations since it would be useless, if you wanna modify it set the flags inside of global.hx
 				continue;

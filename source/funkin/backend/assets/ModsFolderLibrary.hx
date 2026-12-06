@@ -177,7 +177,10 @@ class ModsFolderLibrary extends AssetLibrary implements IModsAssetLibrary {
 	public override function exists(asset:String, type:String):Bool {
 		if(!__parseAsset(asset)) return false;
 		#if html5
-		return __fsHas(getAssetPath());
+		var __p = getAssetPath();
+		var __hit = __fsHas(__p);
+		trace('[CNE-MODLIB] exists ' + asset + ' -> ' + __p + ' = ' + __hit);
+		return __hit;
 		#else
 		return FileSystem.exists(getAssetPath());
 		#end
