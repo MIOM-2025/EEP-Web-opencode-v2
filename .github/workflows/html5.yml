@@ -109,6 +109,22 @@ jobs:
 
       # ===== 构建后：注入 web 运行必需的机制 =====
       # 1) 生成资源清单 asset-ids.js（window.__CNE_ASSETS）
+      # 按要求：删掉 mod 的着色器文件（web 上这些自定义 GLSL 容易编译失败，
+      # 而失败会导致整条渲染管线不出图）。assets 自带的保留。
+      - name: Remove mod shaders (web)
+        if: always()
+        run: |
+          set +e
+          echo "--- 删除前 ---"
+          find export/release/html5/bin/mods -path '*shader*' 2>/dev/null | head -20
+          find export/release/html5/bin/mods -name '*.frag' -o -name '*.vert' 2>/dev/null | head -20
+          rm -rf export/release/html5/bin/mods/*/shaders 2>/dev/null
+          find export/release/html5/bin/mods -name '*.frag' -delete 2>/dev/null
+          find export/release/html5/bin/mods -name '*.vert' -delete 2>/dev/null
+          echo "--- 删除后 ---"
+          find export/release/html5/bin/mods -path '*shader*' 2>/dev/null | head -10
+          echo "(空=已清理)"
+
       # 生成 asset-ids.js（window.__CNE_ASSETS）—— 项目自己的 openfl/utils/Assets.hx
       # 会先查 window.__CNE_FS_url，那张表由这里提供的清单击预热出来。
       # 不解析 manifest（AMF 有引用机制不可靠），直接扫描产物目录。
