@@ -70,7 +70,7 @@ class VirtualFileSystem
 					resolve(req.result != null);
 				};
 				req.onerror = function(_) { reject(req.error); };
-			}).catch(reject);
+			}).catchError(reject);
 		});
 	}
 	
@@ -85,7 +85,7 @@ class VirtualFileSystem
 					resolve(req.result != null ? req.result : null);
 				};
 				req.onerror = function(_) { reject(req.error); };
-			}).catch(reject);
+			}).catchError(reject);
 		});
 	}
 	
@@ -103,7 +103,7 @@ class VirtualFileSystem
 				var req = store.put({ path: path, data: content, time: Date.now() }, path);
 				req.onsuccess = function(_) { resolve(true); };
 				req.onerror = function(_) { reject(req.error); };
-			}).catch(reject);
+			}).catchError(reject);
 		});
 	}
 	
@@ -127,7 +127,7 @@ class VirtualFileSystem
 				var req = store.delete(path);
 				req.onsuccess = function(_) { resolve(true); };
 				req.onerror = function(_) { reject(req.error); };
-			}).catch(reject);
+			}).catchError(reject);
 		});
 	}
 	
@@ -148,10 +148,12 @@ class VirtualFileSystem
 						return k.substr(prefix.length).split("/")[0];
 					});
 					// 去重
-					resolve([...new Set(filtered)]);
+										var uniq:Array<String> = [];
+					for (k in filtered) if (!uniq.contains(k)) uniq.push(k);
+					resolve(uniq);
 				};
 				req.onerror = function(_) { reject(req.error); };
-			}).catch(reject);
+			}).catchError(reject);
 		});
 	}
 	

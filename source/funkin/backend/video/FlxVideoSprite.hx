@@ -147,7 +147,7 @@ class FlxVideoSprite extends FlxSprite
 		#if html5
 		var promise = videoElement.play();
 		if (promise != null) {
-			promise.catch(function(e) {
+			promise.catchError(function(e) {
 				trace("Video play failed (need user interaction): " + e);
 				// 需要用户交互解锁音频
 				FlxG.signals.postUpdate.addOnce(unlockAudio);
@@ -161,7 +161,7 @@ class FlxVideoSprite extends FlxSprite
 	{
 		#if html5
 		if (videoElement != null && _autoPlay) {
-			videoElement.play().catch(function(_) {});
+			videoElement.play().catchError(function(_) {});
 		}
 		#end
 	}
