@@ -71,7 +71,7 @@ jobs:
         if: always()
         run: |
           set -o pipefail
-          python3 .github/scripts/patch_lime_image.py 2>&1 | tee lime-image.log || true
+          python3 .github/scripts/patch_libs.py 2>&1 | tee lime-image.log || true
 
       # 先批量收集所有语法错误：反复编译，每次把报错文件临时移走，
       # 这样一次 CI 就能拿到全部错误，而不是一轮只见一个。
