@@ -9,7 +9,9 @@ import openfl.utils.AssetLibrary;
 import openfl.utils.AssetManifest;
 
 #if (MOD_SUPPORT && !html5)
+#if sys
 import sys.FileSystem;
+#end
 #end
 
 #if html5

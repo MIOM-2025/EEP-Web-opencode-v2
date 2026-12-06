@@ -1,7 +1,9 @@
 package funkin.game;
 
 #if !html5
+#if sys
 import sys.FileSystem;
+#end
 #end
 import flixel.util.FlxSpriteUtil;
 import openfl.display.Graphics;
