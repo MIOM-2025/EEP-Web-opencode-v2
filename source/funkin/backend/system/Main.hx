@@ -27,6 +27,7 @@ import sys.thread.Thread;
 
 class Main extends Sprite
 {
+	static var __cneRenderLogged:Bool = false;
 	public static var instance:Main;
 
 	public static var modToLoad:String = "Elmore_Ending_Pain";
@@ -93,6 +94,21 @@ class Main extends Sprite
 		#end
 		
 		#if html5
+
+		// 渲染诊断：确认 flixel 用的是哪种绘制路径（WebGL 下必须是 DRAW_TILES）
+		trace('[CNE-RENDER] renderMethod=' + FlxG.renderMethod + ' (0=BLITTING,1=DRAW_TILES)'
+			+ ' stage=' + (FlxG.stage != null ? (FlxG.stage.stageWidth + 'x' + FlxG.stage.stageHeight) : 'null')
+			+ ' camera=' + (FlxG.camera != null ? (FlxG.camera.width + 'x' + FlxG.camera.height) : 'null')
+			+ ' cameras=' + (FlxG.cameras != null && FlxG.cameras.list != null ? FlxG.cameras.list.length : -1)
+			+ ' game=' + (FlxG.game != null)
+			+ ' state=' + (FlxG.state != null ? Type.getClassName(Type.getClass(FlxG.state)) : 'null'));
+		FlxG.signals.postUpdate.add(function(_) {
+			if (__cneRenderLogged == null) { __cneRenderLogged = true;
+				trace('[CNE-RENDER-2] state=' + (FlxG.state != null ? Type.getClassName(Type.getClass(FlxG.state)) : 'null')
+					+ ' camView=' + (FlxG.camera != null ? (FlxG.camera.width + 'x' + FlxG.camera.height + ' @' + FlxG.camera.x + ',' + FlxG.camera.y) : 'null')
+					+ ' stage=' + (FlxG.stage != null ? (FlxG.stage.stageWidth + 'x' + FlxG.stage.stageHeight) : 'null'));
+			}
+		});
 		// Web 特定初始化
 		initWebSystems();
 		#end
