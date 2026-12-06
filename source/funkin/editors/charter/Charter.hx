@@ -12,7 +12,7 @@ class Charter {
 	public static var selection:Dynamic = null;
 	public var leftEventsGroup:{members:Array<Dynamic>} = {members: []};
 	public var rightEventsGroup:{members:Array<Dynamic>} = {members: []};
-	public function new() {}
+	public function new(?songName:String, ?difficulty:String, ?variation:String, ?startHere:Bool) {}
 	public function __clearStatics():Void {}
 	public static function saveEverything(?b:Bool):Void {}
 }

@@ -458,6 +458,16 @@ import lime.math.Vector2;
 		dispose() or because the underlying rendering hardware has been lost.
 		@throws	Error	3768: The Stage3D API may not be used during background execution.
 	**/
+	/**
+	 * openfl 的 BitmapData / Context3DDisplayObject 清屏时会调这个方法，
+	 * 本项目覆盖的 Context3D 原先没有它，会把构建卡在编译期。
+	 */
+	@:noCompletion public function __clear(useScissor:Bool, red:Float = 0, green:Float = 0, blue:Float = 0, alpha:Float = 1,
+		depth:Float = 1, stencil:UInt = 0, mask:UInt = Context3DClearMask.ALL):Void
+	{
+		clear(red, green, blue, alpha, depth, stencil, mask);
+	}
+
 	public function clear(red:Float = 0, green:Float = 0, blue:Float = 0, alpha:Float = 1, depth:Float = 1, stencil:UInt = 0,
 			mask:UInt = Context3DClearMask.ALL):Void
 	{

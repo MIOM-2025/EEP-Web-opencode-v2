@@ -43,10 +43,10 @@ jobs:
       - name: Install libraries (matching libs.xml)
         run: |
           haxelib install hxcpp
-          # 用 libs.xml 指定的 cne-openfl（固定 commit），
-          # 官方 openfl 9.5.2 的 BitmapData/Context3DDisplayObject 会调用
-          # Context3D.__clear，而本项目覆盖的 Context3D 没有该方法 -> 编译报错。
-          haxelib git openfl https://github.com/CodenameCrew/cne-openfl 0eaf6da141f7311c227e692bab11d674f03bc388
+          # 用官方 openfl：换成 cne-openfl 后 lime 认不出这是 openfl 项目，
+          # 会把游戏主类当成 lime.app.Application 用（报 Main has no field meta/createWindow）。
+          # 官方 openfl 需要的 Context3D.__clear 已经补在项目覆盖文件里。
+          haxelib install openfl
           haxelib git lime https://github.com/QQQEB159/lime-8.1.2
           haxelib git flixel https://github.com/CodenameCrew/cne-flixel 38c0f548e678714b2885f710c2b4454fa2ce7058
           haxelib git flixel-addons https://github.com/CodenameCrew/cne-flixel-addons f540d575bd78438996d18168290d981538fea510
