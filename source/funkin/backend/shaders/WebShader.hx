@@ -1,6 +1,7 @@
 package funkin.backend.shaders;
 
 import flixel.graphics.FlxGraphic;
+import funkin.backend.shaders.FunkinShader.ShaderErrorPosition;
 import flixel.system.FlxAssets.FlxShader;
 import flixel.util.FlxSignal.FlxTypedSignal;
 import lime.utils.Float32Array;
@@ -99,14 +100,14 @@ class WebShader extends FlxShader {
 			}
 			else
 			{
-				program = gl.createProgram();
-				program.__glProgram = __createGLProgram(vertex, fragment);
+				program = cast gl.createProgram();
+				untyped program.__glProgram = __createGLProgram(vertex, fragment);
 				__context.__programs.set(id, program);
 			}
 
 			if (program != null)
 			{
-				glProgram = program.__glProgram;
+				glProgram = untyped program.__glProgram;
 
 				for (input in __inputBitmapData) {
 					if (input.__isUniform) {
@@ -239,7 +240,7 @@ class WebShader extends FlxShader {
 			var vertexShader = __createGLShader(vertexSource, gl.VERTEX_SHADER);
 			var fragmentShader = __createGLShader(fragmentSource, gl.FRAGMENT_SHADER);
 
-			program = gl.createProgram();
+			program = cast gl.createProgram();
 
 			// 绑定 attribute location
 			for (param in __paramFloat)

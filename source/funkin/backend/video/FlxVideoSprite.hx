@@ -1,6 +1,7 @@
 package funkin.backend.video;
 
 import flixel.FlxSprite;
+import flixel.util.FlxSignal.FlxTypedSignal;
 import flixel.FlxG;
 import flixel.util.FlxDestroyUtil;
 import openfl.Assets;
@@ -11,6 +12,9 @@ import openfl.media.Sound;
 import openfl.media.SoundChannel;
 import openfl.media.SoundTransform;
 #if html5
+// 原来 import 的 js.html.HTMLVideoElement / HTMLCanvasElement / CanvasRenderingContext2D
+// 在 Haxe 里不存在（正确的是 js.html.VideoElement / CanvasElement），
+// 而且这些字段本来就声明为 Dynamic、根本没用到这些类型，所以直接删掉。
 import js.Browser;
 #end
 
@@ -20,9 +24,11 @@ import js.Browser;
  */
 class FlxVideoSprite extends FlxSprite
 {
-	public var videoElement(default, null):Dynamic;
-	public var canvas(default, null):Dynamic;
-	public var context(default, null):Dynamic;
+	// 原写法 "public var x(null):Dynamic" 不是合法 Haxe property 语法，编译直接报 Unexpected )。
+	// 这里就是普通字段，代码里直接赋值。
+	public var videoElement:Dynamic;
+	public var canvas:Dynamic;
+	public var context:Dynamic;
 	
 	var _playing:Bool = false;
 	var _paused:Bool = true;
@@ -58,7 +64,7 @@ class FlxVideoSprite extends FlxSprite
 		
 		videoElement.addEventListener("loadedmetadata", onLoadedMetadata);
 		videoElement.addEventListener("ended", onEnded);
-		videoElement.addEventListener("error", _handleError);
+		videoElement.addEventListener("error", onVideoError);
 		videoElement.addEventListener("canplay", onCanPlay);
 		videoElement.addEventListener("playing", onPlaying);
 		videoElement.addEventListener("pause", onPause);
@@ -73,7 +79,7 @@ class FlxVideoSprite extends FlxSprite
 			_formatSetupFired = true;
 			canvas.width = videoElement.videoWidth;
 			canvas.height = videoElement.videoHeight;
-			_onFormatSetup();
+			onFormatSetup.dispatch();
 		}
 	}
 
@@ -90,14 +96,15 @@ class FlxVideoSprite extends FlxSprite
 			videoElement.currentTime = 0;
 			videoElement.play();
 		} else if (_onEndReached != null) {
-			_onEndReached();
+			onEndReached.dispatch();
 		}
 	}
 
-	function _handleError(e):Void
+	// 改名为 onVideoError：下面的 onError 是给外部用的回调属性，两者不能同名
+	function onVideoError(e):Void
 	{
 		trace("Video error: " + e);
-		if (_onError != null) _onError(e);
+		onError.dispatch(e);
 	}
 
 	function onPlaying(_):Void
@@ -118,8 +125,9 @@ class FlxVideoSprite extends FlxSprite
 	}
 	#end
 
-	public function load(path:String, options:Array<String> = []):Void
+	public function load(path:String, ?options:Array<String>):Void
 	{
+		if (options == null) options = [];
 		_videoPath = path;
 		_formatSetupFired = false;
 		
@@ -182,14 +190,14 @@ class FlxVideoSprite extends FlxSprite
 		#end
 	}
 
-	public function destroy():Void
+	override public function destroy():Void
 	{
 		#if html5
 		if (videoElement != null) {
 			videoElement.pause();
 			videoElement.removeEventListener("loadedmetadata", onLoadedMetadata);
 			videoElement.removeEventListener("ended", onEnded);
-			videoElement.removeEventListener("error", _handleError);
+			videoElement.removeEventListener("error", onVideoError);
 			videoElement.removeEventListener("canplay", onCanPlay);
 			videoElement.removeEventListener("playing", onPlaying);
 			videoElement.removeEventListener("pause", onPause);
@@ -212,10 +220,10 @@ class FlxVideoSprite extends FlxSprite
 		
 		#if html5
 		// 将视频帧绘制到 canvas，再作为纹理
-		if (videoElement != null && videoElement.readyState >= 3 && !_paused && frames != null && frames.bitmapData != null) {
+		if (videoElement != null && videoElement.readyState >= 3 && !_paused && frames != null && frames.parent != null && frames.parent.bitmap != null) {
 			try {
 				context.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
-				frames.bitmapData.draw(canvas, null, null, null, null, true);
+				frames.parent.bitmap.draw(canvas, null, null, null, null, true);
 			} catch (e:Dynamic) {
 				// 忽略绘制错误
 			}
@@ -223,13 +231,13 @@ class FlxVideoSprite extends FlxSprite
 		#end
 	}
 
-	public function setGraphicSize(width:Int, height:Int):Void
+	override public function setGraphicSize(Width:Int = 0, Height:Int = 0):Void
 	{
-		super.setGraphicSize(width, height);
+		super.setGraphicSize(Width, Height);
 		#if html5
 		if (canvas != null) {
-			canvas.width = width;
-			canvas.height = height;
+			canvas.width = Width;
+			canvas.height = Height;
 		}
 		#end
 	}
@@ -239,6 +247,13 @@ class FlxVideoSprite extends FlxSprite
 	function get_bitmap():Dynamic
 	{
 		return videoElement;
+	}
+
+	public var volume(get, set):Float;
+
+	inline function get_volume():Float
+	{
+		return _volume;
 	}
 
 	inline function set_volume(v:Float):Float
@@ -252,61 +267,15 @@ class FlxVideoSprite extends FlxSprite
 		return v;
 	}
 
-	public var volume(get, set):Float;
+	public var onFormatSetup(default, null):FlxTypedSignal<Void->Void> = new FlxTypedSignal<Void->Void>();
 
-	inline function get_volume():Float
-	{
-		return _volume;
-	}
 
-	public var onFormatSetup(get, set):Dynamic->Void;
 
-	function get_onFormatSetup():Dynamic->Void
-	{
-		#if html5
-		return _onFormatSetup;
-		#else
-		return null;
-		#end
-	}
+	public var onEndReached(default, null):FlxTypedSignal<Void->Void> = new FlxTypedSignal<Void->Void>();
 
-	public function set_onFormatSetup(handler:Dynamic->Void):Dynamic->Void
-	{
-		_onFormatSetup = handler;
-		return handler;
-	}
 
-	public var onEndReached(get, set):Dynamic->Void;
 
-	function get_onEndReached():Dynamic->Void
-	{
-		#if html5
-		return _onEndReached;
-		#else
-		return null;
-		#end
-	}
+	public var onError(default, null):FlxTypedSignal<Dynamic->Void> = new FlxTypedSignal<Dynamic->Void>();
 
-	public function set_onEndReached(handler:Dynamic->Void):Dynamic->Void
-	{
-		_onEndReached = handler;
-		return handler;
-	}
 
-	public var onError(get, set):Dynamic->Void;
-
-	function get_onError():Dynamic->Void
-	{
-		#if html5
-		return _onError;
-		#else
-		return null;
-		#end
-	}
-
-	public function set_onError(handler:Dynamic->Void):Dynamic->Void
-	{
-		_onError = handler;
-		return handler;
-	}
 }
