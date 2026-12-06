@@ -1,132 +1,108 @@
 #!/usr/bin/env python3
-"""构建前给第三方库打 HTML5 补丁。
+"""构建前给第三方库打 HTML5 补丁（含模板替换）。
 
-为什么需要：lime/flixel 在 html5 目标下有几处空指针/上下文问题，
-以及 lime 的 ApplicationMain 模板会把游戏主类当成 lime.app.Application 使用
-（报 Main has no field meta/createWindow/preloader）。
-这些补丁来自同项目已验证可跑的构建。
-
-用法：python3 .github/scripts/patch_libs.py
+依赖是用 haxelib 装的（可能装在全局路径而不是 .haxelib/），
+所以统一用 `haxelib path <name>` 定位，不硬编码目录。
 """
-import glob
 import os
 import shutil
 import subprocess
 import sys
 
 
-def haxelib_path(name):
+def haxelib_root(name):
     try:
-        out = subprocess.run(['haxelib', 'path', name], capture_output=True, text=True, timeout=60)
-        for line in out.stdout.split('\n'):
+        out = subprocess.run(["haxelib", "path", name], capture_output=True, text=True, timeout=60)
+        for line in out.stdout.split(chr(10)):
             line = line.strip()
             if line and os.path.isdir(line):
-                return line
-    except Exception:
-        pass
+                p = line.rstrip("/")
+                if p.endswith("/src"):
+                    p = p[:-4]
+                return p
+    except Exception as e:
+        print("  [warn] haxelib path %s failed: %s" % (name, e))
     return None
 
 
 def patch_file(path, pairs, label):
-    if not os.path.exists(path):
-        print('  [skip] 不存在: %s' % path)
+    if not path or not os.path.exists(path):
+        print("  [skip] missing: %s" % path)
         return False
-    s = open(path, encoding='utf-8', errors='replace').read()
+    s = open(path, encoding="utf-8", errors="replace").read()
     orig = s
     for old, new in pairs:
         if old not in s:
-            print('  [warn] %s: 未匹配 %s' % (label, old[:50].replace(chr(10), ' ')))
+            print("  [warn] %s: no match %s" % (label, old[:50].replace(chr(10), " ")))
             continue
         s = s.replace(old, new)
     if s != orig:
-        open(path, 'w', encoding='utf-8').write(s)
-        print('  [patched] %s' % label)
+        open(path, "w", encoding="utf-8").write(s)
+        print("  [patched] %s" % label)
         return True
-    print('  [ok] 无需改动: %s' % label)
+    print("  [ok] no change: %s" % label)
     return False
-
-
-def patch_by_glob(pattern, pairs, label):
-    paths = glob.glob(pattern)
-    if not paths:
-        print('  [skip] 找不到: %s' % pattern)
-        return False
-    return patch_file(paths[0], pairs, label)
 
 
 def main():
     n = 0
-    print('patching libraries for HTML5...')
+    print("patching libraries for HTML5...")
+    lime = haxelib_root("lime")
+    flixel = haxelib_root("flixel")
+    print("  lime   = %s" % lime)
+    print("  flixel = %s" % flixel)
 
-    # 1) lime HTML5Application：dispatch(Float) 而签名要 Int
-    n += patch_file(
-        '.haxelib/lime/git/src/lime/_internal/backend/html5/HTML5Application.hx',
-        [('parent.onUpdate.dispatch(deltaTime);',
-          'parent.onUpdate.dispatch(Std.int(deltaTime));')],
-        'lime HTML5Application.hx: onUpdate.dispatch 传 Int')
+    if lime:
+        n += patch_file(
+            os.path.join(lime, "src/lime/_internal/backend/html5/HTML5Application.hx"),
+            [("parent.onUpdate.dispatch(deltaTime);",
+              "parent.onUpdate.dispatch(Std.int(deltaTime));")],
+            "lime HTML5Application.hx onUpdate.dispatch Int")
+        n += patch_file(
+            os.path.join(lime, "src/lime/_internal/backend/html5/HTML5Window.hx"),
+            [("webgl = cast canvas.getContext(name, options);",
+              "webgl = cast canvas.getContext(name, options);" + chr(10) +
+              chr(9)*4 + "if (webgl == null) webgl = cast canvas.getContext(name);" + chr(10) +
+              chr(9)*4 + "if (webgl == null) webgl = cast canvas.getContext(name, { alpha: true, depth: false, stencil: true, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false });")],
+            "lime HTML5Window.hx WebGL context fallback")
+        src = "templates/haxe/ApplicationMain.hx"
+        dst = os.path.join(lime, "templates/haxe/ApplicationMain.hx")
+        if os.path.exists(src):
+            if os.path.exists(dst):
+                if open(src, encoding="utf-8").read() != open(dst, encoding="utf-8").read():
+                    shutil.copyfile(src, dst)
+                    print("  [patched] lime ApplicationMain.hx <- openfl version")
+                    n += 1
+                else:
+                    print("  [ok] lime ApplicationMain.hx already openfl version")
+            else:
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copyfile(src, dst)
+                print("  [patched] wrote lime ApplicationMain.hx")
+                n += 1
 
-    # 2) flixel FlxG：stage.window.context 可能为 null
-    n += patch_by_glob(
-        '.haxelib/flixel/git/flixel/FlxG.hx',
-        [(
-            '\t\trenderMethod = switch (stage.window.context.type)\n'
-            '\t\t{\n'
-            '\t\t\tcase OPENGL, OPENGLES, WEBGL: DRAW_TILES;\n'
-            '\t\t\tdefault: BLITTING;\n'
-            '\t\t}',
-            '\t\tvar __ctx = stage.window.context;\n'
-            '\t\tif (__ctx != null)\n'
-            '\t\t{\n'
-            '\t\t\trenderMethod = switch (__ctx.type)\n'
-            '\t\t\t{\n'
-            '\t\t\t\tcase OPENGL, OPENGLES, WEBGL: DRAW_TILES;\n'
-            '\t\t\t\tdefault: BLITTING;\n'
-            '\t\t\t}\n'
-            '\t\t}'
-        )],
-        'flixel FlxG.hx: null render context')
+    if flixel:
+        old_rm = chr(9)*2 + "renderMethod = switch (stage.window.context.type)" + chr(10) + chr(9)*2 + "{" + chr(10) + chr(9)*3 + "case OPENGL, OPENGLES, WEBGL: DRAW_TILES;" + chr(10) + chr(9)*3 + "default: BLITTING;" + chr(10) + chr(9)*2 + "}"
+        new_rm = (chr(9)*2 + "var __ctx = stage.window.context;" + chr(10) +
+                  chr(9)*2 + "if (__ctx != null)" + chr(10) +
+                  chr(9)*2 + "{" + chr(10) +
+                  chr(9)*3 + "renderMethod = switch (__ctx.type)" + chr(10) +
+                  chr(9)*3 + "{" + chr(10) +
+                  chr(9)*4 + "case OPENGL, OPENGLES, WEBGL: DRAW_TILES;" + chr(10) +
+                  chr(9)*4 + "default: BLITTING;" + chr(10) +
+                  chr(9)*3 + "}" + chr(10) +
+                  chr(9)*2 + "}")
+        n += patch_file(os.path.join(flixel, "flixel/FlxG.hx"), [(old_rm, new_rm)], "flixel FlxG.hx null render context")
+        n += patch_file(
+            os.path.join(flixel, "flixel/FlxSprite.hx"),
+            [("if (isFrameNull)", "if (isFrameNull || _frame == null)"),
+             ("if (alpha == 0 || _frame.type == FlxFrameType.EMPTY)",
+              "if (alpha == 0 || _frame == null || _frame.type == FlxFrameType.EMPTY)")],
+            "flixel FlxSprite.hx null frame in draw")
 
-    # 3) lime HTML5Window：WebGL context 创建失败时多参数回退
-    n += patch_file(
-        '.haxelib/lime/git/src/lime/_internal/backend/html5/HTML5Window.hx',
-        [(
-            'webgl = cast canvas.getContext(name, options);',
-            'webgl = cast canvas.getContext(name, options);\n'
-            '\t\t\t\tif (webgl == null) webgl = cast canvas.getContext(name);\n'
-            '\t\t\t\tif (webgl == null) webgl = cast canvas.getContext(name, { alpha: true, depth: false, stencil: true, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false });'
-        )],
-        'lime HTML5Window.hx: WebGL context 回退')
-
-    # 4) flixel FlxSprite：_frame 为 null 时 draw 崩
-    n += patch_by_glob(
-        '.haxelib/flixel/git/flixel/FlxSprite.hx',
-        [
-            ('if (isFrameNull)', 'if (isFrameNull || _frame == null)'),
-            ('if (alpha == 0 || _frame.type == FlxFrameType.EMPTY)',
-             'if (alpha == 0 || _frame == null || _frame.type == FlxFrameType.EMPTY)'),
-        ],
-        'flixel FlxSprite.hx: null frame in draw')
-
-    # 5) 用 openfl 版的 ApplicationMain 模板替换 lime 的。
-    #    lime 的模板 new ::APP_MAIN::() 并把游戏主类当 lime.app.Application 用
-    #    （报 Main has no field meta/createWindow/preloader）；
-    #    openfl 的模板正确 new openfl.display.Application()，并让主类作为显示对象。
-    src = 'templates/haxe/ApplicationMain.hx'
-    lime = haxelib_path('lime')
-    if lime and os.path.exists(src):
-        dst = os.path.join(lime, 'templates', 'haxe', 'ApplicationMain.hx')
-        if os.path.exists(dst):
-            shutil.copyfile(src, dst)
-            print('  [patched] lime templates/haxe/ApplicationMain.hx <- 项目的 openfl 版')
-            n += 1
-        else:
-            print('  [warn] lime 模板不存在: %s' % dst)
-    else:
-        print('  [skip] 找不到 lime 路径或项目模板（lime=%s）' % lime)
-
-    print('done, %d patch(es) applied' % n)
+    print("done, %d patch(es) applied" % n)
     return 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(main())
