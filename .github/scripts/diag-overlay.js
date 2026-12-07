@@ -161,6 +161,30 @@
     return r;
   }
 
+  // ---------- 6.5 画面采样：判断屏幕是不是空的 ----------
+  // 从 canvas 上采几个点，看是否都是同一种颜色（全黑/全透明 = 没画出东西）。
+  function sampleScreen() {
+    var cv = document.querySelectorAll('canvas')[0];
+    if (!cv) return { ok: false, why: 'no canvas' };
+    try {
+      var gl = cv.getContext('webgl2') || cv.getContext('webgl');
+      if (!gl) return { ok: false, why: 'no gl' };
+      var w = cv.width, h = cv.height;
+      var pts = [[0.5, 0.5], [0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75], [0.5, 0.15], [0.5, 0.85]];
+      var buf = new Uint8Array(4);
+      var cols = [], nonBlack = 0, distinct = {};
+      for (var i = 0; i < pts.length; i++) {
+        var x = Math.floor(pts[i][0] * w), y = Math.floor(pts[i][1] * h);
+        gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+        var key = buf[0] + ',' + buf[1] + ',' + buf[2] + ',' + buf[3];
+        cols.push(key);
+        distinct[key] = 1;
+        if (buf[0] > 8 || buf[1] > 8 || buf[2] > 8) nonBlack++;
+      }
+      return { ok: true, cols: cols, distinct: Object.keys(distinct).length, nonBlack: nonBlack, total: pts.length };
+    } catch (e) { return { ok: false, why: String(e).slice(0, 60) }; }
+  }
+
   // ---------- 7. 面板 UI ----------
   var panel = null, logBox = null, logBar = null, tabs = {};   // logBar 要提到外层：syncTabs 会用到
 
@@ -418,6 +442,8 @@
       " 门=" + (document.getElementById("cne-gate") ? "在" : "消失") +
       " 启动=" + !!window.__cneStarted +
       " 请求=" + net.total + "(失败" + net.failed + ")");
+    var sc = sampleScreen();
+    push("log", "[画面采样] " + (sc.ok ? ("非黑点 " + sc.nonBlack + "/" + sc.total + "  不同颜色数 " + sc.distinct + "  取样: " + sc.cols.join(" | ")) : ("失败: " + sc.why)));
     push("log", "[资源探测 M=blob I=已解码图 A=已登记] " + probe);
     uploadLogs(true);
   }
