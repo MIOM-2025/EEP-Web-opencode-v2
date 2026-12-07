@@ -114,7 +114,7 @@ class Main extends Sprite
 				if (FlxG.cameras.list != null) {
 					for (i in 0...FlxG.cameras.list.length) {
 						var c = FlxG.cameras.list[i];
-						desc.add(' | #' + i + ' ' + (c != null ? (c.width + "x" + c.height + " a=" + c.alpha + " v=" + c.visible + " bg=" + c.bgColor + " shaders=" + (c._shaders != null ? c._shaders.length : -1)) : 'null'));
+						desc.add(' | #' + i + ' ' + (c != null ? (c.width + "x" + c.height + " a=" + c.alpha + " v=" + c.visible + " bg=" + c.bgColor) : 'null'));
 					}
 				}
 				if (FlxG.state != null) desc.add(' state=' + Type.getClassName(Type.getClass(FlxG.state)));
