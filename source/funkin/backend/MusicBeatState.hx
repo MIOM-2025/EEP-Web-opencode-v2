@@ -263,7 +263,6 @@ for (i in funkin.backend.assets.ModsFolder.getLoadedMods()) {
 			else stateScripts.reload();
 			#end
 		}
-	}
 
 	public override function tryUpdate(elapsed:Float):Void
 	{
