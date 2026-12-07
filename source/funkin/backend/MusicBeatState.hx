@@ -241,7 +241,7 @@ class MusicBeatState extends FlxState implements IBeatCancellableReceiver
 				__candidates.push(Paths.script("data/states/" + scriptName));
 				var __directPath:String = null;
 				for (__c in __candidates) {
-					if (OpenFlAssets.exists(__c)) { __directPath = __c; break; }
+					if (openfl.utils.Assets.exists(__c)) { __directPath = __c; break; }
 				}
 				if (__directPath == null) __directPath = __candidates[__candidates.length - 1];
 				trace("[CNE-SCRIPT] 候选 " + __candidates.join(" | ") + " 选用 " + __directPath);
