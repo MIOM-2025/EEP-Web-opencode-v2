@@ -104,7 +104,22 @@ class Main extends Sprite
 			+ ' cameras=' + (FlxG.cameras != null && FlxG.cameras.list != null ? FlxG.cameras.list.length : -1)
 			+ ' game=' + (FlxG.game != null)
 			+ ' state=' + (FlxG.state != null ? Type.getClassName(Type.getClass(FlxG.state)) : 'null'));
+		// 定期报告相机状态：画面空白时用来判断「相机到底有没有在渲染」
+		var __cneCamTick:Int = 0;
 		FlxG.signals.postUpdate.add(function() {
+			__cneCamTick++;
+			if (__cneCamTick % 120 == 0) {
+				var desc:StringBuf = new StringBuf();
+				desc.add('[CNE-CAM] 相机数=' + (FlxG.cameras.list != null ? FlxG.cameras.list.length : -1));
+				if (FlxG.cameras.list != null) {
+					for (i in 0...FlxG.cameras.list.length) {
+						var c = FlxG.cameras.list[i];
+						desc.add(' | #' + i + ' ' + (c != null ? (c.width + "x" + c.height + " a=" + c.alpha + " v=" + c.visible + " bg=" + c.bgColor + " shaders=" + (c._shaders != null ? c._shaders.length : -1)) : 'null'));
+					}
+				}
+				if (FlxG.state != null) desc.add(' state=' + Type.getClassName(Type.getClass(FlxG.state)));
+				trace(desc.toString());
+			}
 			if (__cneRenderLogged == null) { __cneRenderLogged = true;
 				trace('[CNE-RENDER-2] state=' + (FlxG.state != null ? Type.getClassName(Type.getClass(FlxG.state)) : 'null')
 					+ ' camView=' + (FlxG.camera != null ? (FlxG.camera.width + 'x' + FlxG.camera.height + ' @' + FlxG.camera.x + ',' + FlxG.camera.y) : 'null')
