@@ -232,9 +232,21 @@ class MusicBeatState extends FlxState implements IBeatCancellableReceiver
 								// 先试单文件路径 data/states/<名字>.hx（EEP 这类移植 mod 用的就是这种），
 				// 找不到再退回原版 data/states/<名字>/LIB_<mod>.hx；原来只找后者，
 				// 于是 EEP 的 MainMenu.hx 从未被加载，相机与界面全都不存在（画面全透明）。
-				var __directPath = Paths.script("data/states/" + scriptName);
+				// Paths.getPath 只会拼出 assets/<...>，而 mod 的脚本在 mods/<mod>/data/states/ 下，
+				// 所以这里把 mod 路径也作为候选（web 上 mod 文件走内存磁盘，exists 能查到）。
+				var __candidates:Array<String> = [];
+				for (__m in funkin.backend.assets.ModsFolder.getLoadedMods()) {
+					__candidates.push("mods/" + __m + "/data/states/" + scriptName + ".hx");
+				}
+				__candidates.push(Paths.script("data/states/" + scriptName));
+				var __directPath:String = null;
+				for (__c in __candidates) {
+					if (OpenFlAssets.exists(__c)) { __directPath = __c; break; }
+				}
+				if (__directPath == null) __directPath = __candidates[__candidates.length - 1];
+				trace("[CNE-SCRIPT] 候选 " + __candidates.join(" | ") + " 选用 " + __directPath);
 				var __directScript = Script.create(__directPath);
-				trace("[CNE-SCRIPT] 直接路径 " + __directPath + " -> " + (__directScript is DummyScript ? "未找到" : "已加载"));
+				trace("[CNE-SCRIPT] 加载结果 " + (__directScript is DummyScript ? "未找到" : "已加载"));
 				if (!(__directScript is DummyScript)) {
 					stateScripts.add(__directScript);
 					__directScript.load();
