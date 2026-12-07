@@ -109,6 +109,23 @@ jobs:
 
       # ===== 构建后：注入 web 运行必需的机制 =====
       # 1) 生成资源清单 asset-ids.js（window.__CNE_ASSETS）
+      # 实验：把 mod 主菜单脚本里的 vhs 开关强制关掉。
+      # vhs 着色器每像素要做 27 次纹理采样（9 taps × 3），在 3264x1836 下
+      # 每帧上亿次采样，足以让主线程卡死——先关掉验证「卡住是否由它引起」。
+      - name: Disable mod vhs shader (experiment)
+        if: always()
+        run: |
+          set +e
+          F=export/release/html5/bin/mods/Elmore_Ending_Pain/data/states/MainMenu.hx
+          if [ -f "$F" ]; then
+            sed -i 's/var vhsOn:Bool = (FlxG.save.data == null || FlxG.save.data.vhsEnabled != false);/var vhsOn:Bool = false; \/\/ [web] 临时关闭 vhs 着色器/' "$F"
+            grep -n 'vhsOn' "$F" | head -3
+            echo "已处理 $F"
+          else
+            echo "找不到 $F"
+            find export/release/html5/bin/mods -name 'MainMenu.hx' 2>/dev/null | head -3
+          fi
+
       # 按要求：删掉 mod 的着色器文件（web 上这些自定义 GLSL 容易编译失败，
       # 而失败会导致整条渲染管线不出图）。assets 自带的保留。
       - name: Remove mod shaders (web)
