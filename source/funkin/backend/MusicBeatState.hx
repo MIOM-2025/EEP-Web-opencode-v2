@@ -229,14 +229,26 @@ class MusicBeatState extends FlxState implements IBeatCancellableReceiver
 		if (scriptsAllowed) {
 			if (stateScripts.scripts.length == 0) {
 				var scriptName = this.scriptName != null ? this.scriptName : className.substr(className.lastIndexOf(".")+1);
-				for (i in funkin.backend.assets.ModsFolder.getLoadedMods()) {
+								// 先试单文件路径 data/states/<名字>.hx（EEP 这类移植 mod 用的就是这种），
+				// 找不到再退回原版 data/states/<名字>/LIB_<mod>.hx；原来只找后者，
+				// 于是 EEP 的 MainMenu.hx 从未被加载，相机与界面全都不存在（画面全透明）。
+				var __directPath = Paths.script("data/states/" + scriptName);
+				var __directScript = Script.create(__directPath);
+				trace("[CNE-SCRIPT] 直接路径 " + __directPath + " -> " + (__directScript is DummyScript ? "未找到" : "已加载"));
+				if (!(__directScript is DummyScript)) {
+					stateScripts.add(__directScript);
+					__directScript.load();
+				} else {
+for (i in funkin.backend.assets.ModsFolder.getLoadedMods()) {
 					var path = Paths.script('data/states/${scriptName}/LIB_$i');
 					var script = Script.create(path);
 					if (script is DummyScript) continue;
 					script.remappedNames.set(script.fileName, '$i:${script.fileName}');
 					stateScripts.add(script);
 					script.load();
-					stateScripts.set('setTouchPadMode', function(DPadMode:String, ActionMode:String, ?addCamera = false){
+									}
+				}
+				stateScripts.set('setTouchPadMode', function(DPadMode:String, ActionMode:String, ?addCamera = false){
 						#if TOUCH_CONTROLS
 						if(touchPad == null) return;
 						removeTouchPad();
