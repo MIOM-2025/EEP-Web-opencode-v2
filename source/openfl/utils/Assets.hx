@@ -399,7 +399,12 @@ class Assets
 			if (texts != null)
 			{
 				var cached:Dynamic = Reflect.field(texts, id);
-				if (cached != null) result = Std.string(cached);
+				if (cached != null)
+				{
+					result = Std.string(cached);
+					trace('[CNE-TEXT] 命中 ' + id + ' len=' + result.length);
+				}
+				else trace('[CNE-TEXT] 未命中 id=' + id);
 			}
 		}
 		#end

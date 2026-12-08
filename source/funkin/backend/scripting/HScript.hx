@@ -27,6 +27,7 @@ class HScript extends Script {
 
 		try {
 			if(Assets.exists(rawPath)) code = Assets.getText(rawPath);
+			trace("[CNE-HS] rawPath=" + rawPath + " exists=" + Assets.exists(rawPath) + " codeLen=" + (code == null ? -1 : code.length));
 		} catch(e) Logs.error('Error while reading $path: ${Std.string(e)}');
 
 		parser = initParser();
