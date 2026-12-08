@@ -313,6 +313,16 @@ class FunkinShader extends FlxShader implements IHScriptCustomBehaviour {
 				// 现代 GLSL：直接使用源码，不添加前缀
 				vertex = glVertexSource;
 				fragment = glFragmentSource;
+
+				// 兜底：顶点是现代 GLSL(#version 300 es)，但片元不是时（例如 mod 自带的
+				// 桌面版 GLSL，或是 flixel 的 GLSL 1.0 模板 fragHeader），两者混用必然
+				// 编译失败（片元缺 #version/precision，且 varying 在 300 es 里不合法），
+				// 结果是整条渲染管线不出图、画面全透明。这里换成中性直通片元保证能渲染，
+				// 代价是该着色器的特殊效果不生效。
+				if (!StringTools.startsWith(fragment, "#version")) {
+					trace('[CNE-SHADER] 片元不是现代 GLSL，改用直通片元: ' + fileName);
+					fragment = "#version 300 es\nprecision highp float;\nuniform sampler2D openfl_Texture;\nin vec2 openfl_TextureCoordv;\nout vec4 fragColor;\nvoid main() { fragColor = texture(openfl_Texture, openfl_TextureCoordv); }\n";
+				}
 			} else {
 				// 传统 GLSL：添加前缀和模板
 				var prefixBuf = new StringBuf();
