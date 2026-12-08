@@ -1,8 +1,11 @@
-// 与 openfl/flixel 的着色器变量约定保持一致。
-// openfl 注入的顶点属性/矩阵/uniform 只认 openfl_ 前缀这些名字；
-// 原来写的 aPosition / uProjection / vTexCoord 完全对不上绑定，
-// 结果用这套着色器的相机渲染不出任何东西（画面全空）。
 #version 300 es
+// 与 openfl/flixel 的着色器变量约定保持一致：
+// openfl 注入的顶点属性/矩阵/uniform 只认 openfl_ 前缀这些名字，
+// 用 aPosition / uProjection / vTexCoord 这类自定义名会完全对不上绑定。
+//
+// 注意：#version 必须是文件的【第一行】。FunkinShader 用 startsWith("#version")
+// 判断是否为现代 GLSL；若前面有注释就判为旧版，它会再补一套 GLSL 1.0 的
+// attribute/varying 头，接着遇到我们的 #version 和 in/out 就会编译失败。
 precision highp float;
 
 in vec4 openfl_Position;
