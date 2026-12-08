@@ -33,7 +33,10 @@
 
 	<!--The flixel preloader is not accurate in Chrome. You can use it regularly if you embed the swf into a html file
 		or you can set the actual size of your file manually at "FlxPreloaderBase-onUpdate-bytesTotal"-->
-	<app preloader="flixel.system.FlxPreloader" />
+	<!-- web 下不要用 flixel 的 preloader：它靠 lime 的 manifest 预加载全部资源，
+	     而项目自己用内存磁盘(__CNE_FS_*)喂资源，preloader 永远等不到完成，
+	     结果一直停在加载界面、游戏画面永远出不来。 -->
+	<app preloader="lime.app.Preloader" unless="web" />
 
 	<!--Minimum without FLX_NO_GAMEPAD: 11.8, without FLX_NO_NATIVE_CURSOR: 11.2-->
 	<set name="SWF_VERSION" value="11.8" />
@@ -132,6 +135,8 @@
 
 	<!-- KEEP BOTH OF THESE AS THERE ARE SOME PARTICULAR CASES! -->
 	<define name="disable-version-check"/>
+	<!-- web 下跳过 openfl 的资源预加载（资源由页面内存磁盘提供，preloader 等不到完成） -->
+	<haxedef name="disable_preloader_assets" if="web" />
 	<haxedef name="disable-version-check"/>
 
 	<haxedef name="no-deprecation-warnings"/>
