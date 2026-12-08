@@ -34,6 +34,14 @@ class CustomShader extends FunkinShader {
 		if (fragCode == null) {
 			fragCode = Assets.exists(Paths.fragShader(name)) ? Assets.getText(Paths.fragShader(name)) : null;
 		}
+		// 仍然拿不到片元时，给一个中性直通片元。
+		// 绝不能让它落到 flixel 的默认模板（GLSL 1.0 的 fragHeader，用 varying），
+		// 否则会和现代的顶点着色器(default.vert)混用：片元缺 #version/precision，
+		// 整条渲染管线编译失败，画面全透明。
+		if (fragCode == null) {
+			trace("[CNE-SHADER] 着色器 " + name + " 没有可用片元，改用直通");
+			fragCode = "#version 300 es\nprecision highp float;\nuniform sampler2D openfl_Texture;\nin vec2 openfl_TextureCoordv;\nout vec4 fragColor;\nvoid main() { fragColor = texture(openfl_Texture, openfl_TextureCoordv); }\n";
+		}
 		if (vertCode == null) {
 			vertCode = Assets.exists(Paths.vertShader(name)) ? Assets.getText(Paths.vertShader(name)) : null;
 		}
