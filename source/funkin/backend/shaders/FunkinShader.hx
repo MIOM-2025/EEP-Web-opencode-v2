@@ -46,7 +46,23 @@ class FunkinShader extends FlxShader implements IHScriptCustomBehaviour {
 	public override function new(frag:String, vert:String, glslVer:String = null) {
 		if (glslVer == null) glslVer = Flags.DEFAULT_GLSL_VERSION;
 		if (frag == null) frag = ShaderTemplates.defaultFragmentSource;
+		#if (js && html5)
+		// web 上如果用 flixel 的默认片元模板（GLSL 1.0 的 fragHeader，用 varying），
+		// 会和现代的顶点着色器(default.vert, #version 300 es)混用：片元缺 #version/precision，
+		// 整条渲染管线编译失败、WebGL 上下文丢失，画面全透明。这里换成现代的直通片元。
+		if (frag == ShaderTemplates.defaultFragmentSource) {
+			trace("[CNE-SHADER] 默认片元模板换成直通: " + fileName);
+			frag = "#version 300 es\nprecision highp float;\nuniform sampler2D openfl_Texture;\nin vec2 openfl_TextureCoordv;\nout vec4 fragColor;\nvoid main() { fragColor = texture(openfl_Texture, openfl_TextureCoordv); }\n";
+		}
+		#end
 		if (vert == null) vert = ShaderTemplates.defaultVertexSource;
+		#if (js && html5)
+		// 同理：默认顶点模板也是 GLSL 1.0(attribute)，要换成现代的。
+		if (vert == ShaderTemplates.defaultVertexSource) {
+			trace("[CNE-SHADER] 默认顶点模板换成现代版: " + fileName);
+			vert = "#version 300 es\nprecision highp float;\nin vec4 openfl_Position;\nin vec2 openfl_TextureCoord;\nin float openfl_Alpha;\nuniform mat4 openfl_Matrix;\nuniform vec2 openfl_TextureSize;\nout vec2 openfl_TextureCoordv;\nout float openfl_Alphav;\nvoid main() { openfl_TextureCoordv = openfl_TextureCoord; openfl_Alphav = openfl_Alpha; gl_Position = openfl_Matrix * openfl_Position; }\n";
+		}
+		#end
 		this.glFragmentSource = frag;
 		this.glVertexSource = vert;
 
