@@ -64,11 +64,22 @@ class HScript extends Script {
 		return this;
 	}
 
+	static var __warnedImports:Map<String, Bool> = new Map<String, Bool>();
+
 	private function importFailedCallback(cl:Array<String>, ?asName:String):Bool {
 		if(_importFailedCallback(cl, "source/") || _importFailedCallback(cl, "")) {
 			return true;
 		}
-		return false;
+		// 找不到的类型不要中断整个脚本的解析，只忽略这条 import 并留个警告。
+		// 典型情况：mod 脚本 import 了 enum abstract（例如 funkin.backend.utils.CoolSfx，
+		// 它其实定义在 CoolUtil.hx 里），反射按 Class 找不到，而原先这里返回 false，
+		// 导致整个脚本解析失败 —— 脚本里所有函数（包括 create）都不存在，
+		// 于是界面和相机全都不会被创建，表现就是画面全透明。
+		if (!__warnedImports.exists(cl.join("."))) {
+			__warnedImports.set(cl.join("."), true);
+			trace('[CNE-IMPORT] 忽略无法解析的 import: ' + cl.join(".") + (asName != null ? " as " + asName : ""));
+		}
+		return true;
 	}
 	private function _importFailedCallback(cl:Array<String>, prefix:String):Bool {
 		var assetsPath = 'assets/$prefix${cl.join("/")}';
