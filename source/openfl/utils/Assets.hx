@@ -194,7 +194,20 @@ class Assets
 	public static function getBytes(id:String):ByteArray
 	{
 		#if lime
-		return LimeAssets.getBytes(id);
+		var result:ByteArray = LimeAssets.getBytes(id);
+		#if (js && html5)
+		// 内存磁盘兜底（同 getText）：先取预热的文本，再退回 blob URL
+		if (result == null)
+		{
+			var texts:Dynamic = untyped js.Browser.window.__CNE_FS_TEXT;
+			if (texts != null)
+			{
+				var cached:Dynamic = Reflect.field(texts, id);
+				if (cached != null) return lime.utils.Bytes.ofString(Std.string(cached));
+			}
+		}
+		#end
+		return result;
 		#else
 		return null;
 		#end
@@ -374,7 +387,23 @@ class Assets
 	public static function getText(id:String):String
 	{
 		#if lime
-		return LimeAssets.getText(id);
+		var result:String = LimeAssets.getText(id);
+		#if (js && html5)
+		// 内存磁盘兜底：mod 里的脚本/配置文件不注册在 lime 的资源库里，
+		// 页面预热时已把它们的文本读进 __CNE_FS_TEXT，这里直接取。
+		// 少了这一步，HScript 会拿到 null 当脚本内容，于是脚本的 create() 从不执行，
+		// 相机和整个界面都不会被创建（画面全透明）。
+		if (result == null)
+		{
+			var texts:Dynamic = untyped js.Browser.window.__CNE_FS_TEXT;
+			if (texts != null)
+			{
+				var cached:Dynamic = Reflect.field(texts, id);
+				if (cached != null) result = Std.string(cached);
+			}
+		}
+		#end
+		return result;
 		#else
 		return null;
 		#end
