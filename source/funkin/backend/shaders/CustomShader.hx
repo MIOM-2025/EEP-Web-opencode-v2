@@ -40,7 +40,7 @@ class CustomShader extends FunkinShader {
 		// 整条渲染管线编译失败，画面全透明。
 		if (fragCode == null) {
 			trace("[CNE-SHADER] 着色器 " + name + " 没有可用片元，改用直通");
-			fragCode = "#version 300 es\nprecision highp float;\nuniform sampler2D openfl_Texture;\nin vec2 openfl_TextureCoordv;\nout vec4 fragColor;\nvoid main() { fragColor = texture(openfl_Texture, openfl_TextureCoordv); }\n";
+			fragCode = "#version 300 es\nprecision highp float;\nuniform sampler2D openfl_Texture;\nuniform vec4 _camSize;\nin vec2 openfl_TextureCoordv;\nout vec4 fragColor;\nvoid main() { fragColor = texture(openfl_Texture, openfl_TextureCoordv + _camSize.xy * 0.0); }\n";
 		}
 		if (vertCode == null) {
 			vertCode = Assets.exists(Paths.vertShader(name)) ? Assets.getText(Paths.vertShader(name)) : null;

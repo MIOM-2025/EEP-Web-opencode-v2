@@ -336,7 +336,13 @@ class Alphabet extends FlxSprite {
 					colorMode.setColorTransform(colorTransform, __renderData.red, __renderData.green, __renderData.blue, __renderData.alpha);
 
 				if (isGraphicsShader)
-					shader.setCamSize(_frame.frame.x, _frame.frame.y, _frame.frame.width, _frame.frame.height);
+				{
+					// setCamSize 内部是给 _camSize uniform 赋值，而该 uniform 只有当片元是
+					// flixel 的 fragHeader 模板时才存在；web 上我们的着色器是自写的现代 GLSL，
+					// 没有这个 uniform，直接调用会抛 "Cannot set properties of undefined"。
+					try shader.setCamSize(_frame.frame.x, _frame.frame.y, _frame.frame.width, _frame.frame.height)
+					catch (e:Dynamic) {}
+				}
 				drawLetter(camera);
 
 				frameOffset.y -= offsetY;
