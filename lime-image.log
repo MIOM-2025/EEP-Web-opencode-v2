@@ -1,0 +1,9 @@
+patching libraries for HTML5...
+  lime   = /opt/hostedtoolcache/haxe/4.3.7/x64/lib/lime/git
+  flixel = /opt/hostedtoolcache/haxe/4.3.7/x64/lib/flixel/git
+  [patched] lime HTML5Application.hx onUpdate.dispatch Int
+  [patched] lime HTML5Window.hx WebGL context fallback
+  [patched] lime ApplicationMain.hx <- openfl version
+  [patched] flixel FlxG.hx null render context
+  [patched] flixel FlxSprite.hx null frame in draw
+done, 5 patch(es) applied
